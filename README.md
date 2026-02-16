@@ -33,6 +33,9 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 4. Use the **view mode toggle** to switch between simple, normal, and detailed views
 5. **Save** your tree as a JSON file, **Load** previously saved trees
 
+<img width="1870" height="999" alt="image" src="https://github.com/user-attachments/assets/eca55cef-84ae-4820-b155-107804534fac" />
+
+
 ## Tech Stack
 
 - React 18 + TypeScript + Vite
