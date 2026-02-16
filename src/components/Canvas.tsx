@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useRef } from 'react';
+import {
+  ReactFlow,
+  Controls,
+  MiniMap,
+  Background,
+  BackgroundVariant,
+  useReactFlow,
+  applyNodeChanges,
+  applyEdgeChanges,
+  type OnNodesChange,
+  type OnEdgesChange,
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+
+import DecisionNodeComponent from './DecisionNode';
+import DecisionEdgeComponent from './DecisionEdge';
+import { useDecisionStore } from '@/store/useDecisionStore';
+import { useAutoLayout } from '@/hooks/useAutoLayout';
+import type { DecisionNode, DecisionEdge } from '@/types';
+
+const nodeTypes = { decision: DecisionNodeComponent };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const edgeTypes = { decision: DecisionEdgeComponent } as any;
+
+export default function Canvas() {
+  const nodes = useDecisionStore((s) => s.nodes);
+  const edges = useDecisionStore((s) => s.edges);
+  const viewMode = useDecisionStore((s) => s.viewMode);
+  const setNodes = useDecisionStore((s) => s.setNodes);
+  const setEdges = useDecisionStore((s) => s.setEdges);
+  const clearSelection = useDecisionStore((s) => s.clearSelection);
+  const selectNode = useDecisionStore((s) => s.selectNode);
+  const selectEdge = useDecisionStore((s) => s.selectEdge);
+
+  const { getLayoutedElements } = useAutoLayout();
+  const { fitView } = useReactFlow();
+
+  // Track the "structural identity" of the tree to trigger re-layout only when structure changes
+  const nodeIds = nodes.map((n) => n.id).join(',');
+  const edgeIds = edges.map((e) => e.id).join(',');
+  const prevStructureRef = useRef({ nodeIds: '', edgeIds: '', viewMode });
+  const isLayoutingRef = useRef(false);
+
+  useEffect(() => {
+    const prev = prevStructureRef.current;
+    const structureChanged =
+      nodeIds !== prev.nodeIds ||
+      edgeIds !== prev.edgeIds ||
+      viewMode !== prev.viewMode;
+
+    if (structureChanged && !isLayoutingRef.current) {
+      prevStructureRef.current = { nodeIds, edgeIds, viewMode };
+      isLayoutingRef.current = true;
+
+      const { nodes: layoutedNodes } = getLayoutedElements(nodes, edges, viewMode);
+      setNodes(layoutedNodes);
+
+      requestAnimationFrame(() => {
+        fitView({ padding: 0.2, duration: 300 });
+        isLayoutingRef.current = false;
+      });
+    }
+  }, [nodeIds, edgeIds, viewMode, getLayoutedElements, fitView, nodes, edges, setNodes]);
+
+  const onNodesChange: OnNodesChange<DecisionNode> = useCallback(
+    (changes) => {
+      const updated = applyNodeChanges(changes, nodes);
+      setNodes(updated);
+    },
+    [nodes, setNodes]
+  );
+
+  const onEdgesChange: OnEdgesChange<DecisionEdge> = useCallback(
+    (changes) => {
+      const updated = applyEdgeChanges(changes, edges);
+      setEdges(updated);
+    },
+    [edges, setEdges]
+  );
+
+  const onNodeClick = useCallback(
+    (_: React.MouseEvent, node: DecisionNode) => {
+      selectNode(node.id);
+    },
+    [selectNode]
+  );
+
+  const onEdgeClick = useCallback(
+    (_: React.MouseEvent, edge: DecisionEdge) => {
+      selectEdge(edge.id);
+    },
+    [selectEdge]
+  );
+
+  return (
+    <div className="flex-1 h-full">
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onNodeClick={onNodeClick}
+        onEdgeClick={onEdgeClick}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        defaultEdgeOptions={{ type: 'decision' }}
+        onPaneClick={clearSelection}
+        fitView
+        fitViewOptions={{ padding: 0.2 }}
+        minZoom={0.1}
+        maxZoom={2}
+        proOptions={{ hideAttribution: true }}
+        className="bg-slate-925"
+      >
+        <Background
+          variant={BackgroundVariant.Dots}
+          gap={20}
+          size={1}
+          color="#1e293b"
+        />
+        <Controls
+          showInteractive={false}
+          position="bottom-left"
+        />
+        <MiniMap
+          nodeColor="#334155"
+          maskColor="rgba(0,0,0,0.5)"
+          style={{ backgroundColor: '#0f172a' }}
+          position="bottom-right"
+        />
+      </ReactFlow>
+    </div>
+  );
+}
