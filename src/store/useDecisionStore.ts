@@ -18,8 +18,6 @@ function createDefaultNode(id: string, question: string = 'Neue Frage'): Decisio
     data: {
       question,
       remark: '',
-      pros: [],
-      cons: [],
     },
   };
 }
@@ -32,13 +30,13 @@ function migrateProCon(value: unknown): ProConItem[] {
   return [];
 }
 
-function migrateNodes(nodes: DecisionNode[]): DecisionNode[] {
-  return nodes.map((node) => ({
-    ...node,
+function migrateEdges(edges: DecisionEdge[]): DecisionEdge[] {
+  return edges.map((edge) => ({
+    ...edge,
     data: {
-      ...node.data,
-      pros: migrateProCon(node.data.pros),
-      cons: migrateProCon(node.data.cons),
+      ...edge.data!,
+      pros: migrateProCon(edge.data?.pros),
+      cons: migrateProCon(edge.data?.cons),
     },
   }));
 }
@@ -91,6 +89,8 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
       data: {
         label: edgeLabel,
         reasoning: '',
+        pros: [],
+        cons: [],
       },
     };
 
@@ -164,8 +164,8 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
   loadTree: (file) => {
     set({
       title: file.title,
-      nodes: migrateNodes(file.nodes),
-      edges: file.edges,
+      nodes: file.nodes,
+      edges: migrateEdges(file.edges),
       selectedNodeId: null,
       selectedEdgeId: null,
     });
