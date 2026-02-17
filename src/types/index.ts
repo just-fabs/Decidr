@@ -11,8 +11,6 @@ export interface ProConItem {
 export interface DecisionNodeData {
   question: string;
   remark: string;
-  pros: ProConItem[];
-  cons: ProConItem[];
   colorIndex?: number;
   [key: string]: unknown;
 }
@@ -61,6 +59,8 @@ export const NODE_COLOR_COUNT = NODE_COLORS.length;
 export interface DecisionEdgeData {
   label: string;
   reasoning: string;
+  pros: ProConItem[];
+  cons: ProConItem[];
   [key: string]: unknown;
 }
 

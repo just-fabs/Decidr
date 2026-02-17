@@ -1,6 +1,6 @@
 import { memo, useCallback, useState } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
-import { Plus, ThumbsUp, ThumbsDown, HelpCircle } from 'lucide-react';
+import { Plus, MessageSquare, HelpCircle } from 'lucide-react';
 import { type DecisionNodeData, NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
 import { useDecisionStore } from '@/store/useDecisionStore';
 
@@ -52,13 +52,8 @@ function DecisionNodeComponent({ id, data, selected }: NodeProps<DecisionNodeTyp
   const colors = singleChildColor
     ? singleChildColor
     : hasChildColors
-      ? NODE_COLORS[0] // fallback classes for striped (gradient overrides bg)
+      ? NODE_COLORS[0]
       : NODE_COLORS[ownColorIndex];
-
-  // Score calculations
-  const proSum = (data.pros || []).reduce((sum, item) => sum + item.weight, 0);
-  const conSum = (data.cons || []).reduce((sum, item) => sum + item.weight, 0);
-  const totalScore = proSum - conSum;
 
   const handleAddChild = useCallback(
     (e: React.MouseEvent) => {
@@ -147,69 +142,15 @@ function DecisionNodeComponent({ id, data, selected }: NodeProps<DecisionNodeTyp
         </div>
       </div>
 
-      {/* Body: Details based on view mode */}
+      {/* Body: Remark in normal + detailed view */}
       {viewMode !== 'simple' && (
         <div className="px-3 py-2 space-y-1.5">
-          {/* Normal view: show total score */}
-          {viewMode === 'normal' && (proSum > 0 || conSum > 0) && (
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-400">Wertung:</span>
-              <span className={`font-semibold ${
-                totalScore > 0 ? 'text-emerald-400' : totalScore < 0 ? 'text-rose-400' : 'text-slate-400'
-              }`}>
-                {totalScore > 0 ? '+' : ''}{totalScore}
-              </span>
+          {data.remark ? (
+            <div className="flex items-start gap-1.5 text-xs rounded-md px-2 py-1 border bg-slate-700/20 border-slate-700/30">
+              <MessageSquare className="w-3.5 h-3.5 mt-0.5 shrink-0 text-slate-400" />
+              <span className="text-slate-300 break-words leading-relaxed">{data.remark}</span>
             </div>
-          )}
-
-          {/* Detailed view: show individual pro/contra items with weights */}
-          {viewMode === 'detailed' && (
-            <>
-              {data.pros.length > 0 && (
-                <div className="space-y-1">
-                  {data.pros.map((item) => (
-                    <div key={item.id} className="flex items-start gap-1.5 text-xs rounded-md px-2 py-1 border bg-emerald-500/10 border-emerald-500/20">
-                      <ThumbsUp className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-400" />
-                      <span className="text-slate-300 break-words leading-relaxed flex-1">{item.text}</span>
-                      <span className="text-emerald-400 font-semibold shrink-0">+{item.weight}</span>
-                    </div>
-                  ))}
-                  <div className="text-xs text-right text-emerald-400 font-medium pr-1">
-                    Summe: +{proSum}
-                  </div>
-                </div>
-              )}
-
-              {data.cons.length > 0 && (
-                <div className="space-y-1">
-                  {data.cons.map((item) => (
-                    <div key={item.id} className="flex items-start gap-1.5 text-xs rounded-md px-2 py-1 border bg-rose-500/10 border-rose-500/20">
-                      <ThumbsDown className="w-3.5 h-3.5 mt-0.5 shrink-0 text-rose-400" />
-                      <span className="text-slate-300 break-words leading-relaxed flex-1">{item.text}</span>
-                      <span className="text-rose-400 font-semibold shrink-0">-{item.weight}</span>
-                    </div>
-                  ))}
-                  <div className="text-xs text-right text-rose-400 font-medium pr-1">
-                    Summe: -{conSum}
-                  </div>
-                </div>
-              )}
-
-              {(proSum > 0 || conSum > 0) && (
-                <div className="flex items-center justify-between text-xs border-t border-slate-700/50 pt-1.5">
-                  <span className="text-slate-400 font-medium">Gesamt:</span>
-                  <span className={`font-bold ${
-                    totalScore > 0 ? 'text-emerald-400' : totalScore < 0 ? 'text-rose-400' : 'text-slate-400'
-                  }`}>
-                    {totalScore > 0 ? '+' : ''}{totalScore}
-                  </span>
-                </div>
-              )}
-            </>
-          )}
-
-          {/* Placeholder when no content */}
-          {data.pros.length === 0 && data.cons.length === 0 && (
+          ) : (
             <p className="text-xs text-slate-500 italic">Klicken zum Bearbeiten</p>
           )}
         </div>
