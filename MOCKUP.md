@@ -1,167 +1,123 @@
-# Decidr Feature Mockup - Neue Anforderungen
+# Decidr Feature Mockup v2 — Pro/Contra auf Entscheidungswegen
 
-## 1. Farbänderung: Türkis → Blau
+## Kernidee: Umstrukturierung
 
-```
-Farbpalette (Rechtsklick-Zyklus und Seitenpanel):
-
-  ⬤ Standard (Slate)  →  ⬤ Blau (Blue)  →  ⬤ Grün (Emerald)  →  ⬤ Gelb (Amber)  →  zurück zu Standard
-```
-
----
-
-## 2. Mehrfarbige Streifen-Knoten
-
-### Regel: Ein Knoten zeigt vertikale Farbstreifen, basierend auf den Farben seiner **direkten Kind-Knoten**.
+Pro/Contra + Gewichtung gehören semantisch zum **Entscheidungsweg** (Edge),
+nicht zum **Frageknoten** (Node). Ein Weg IST die Alternative — die Argumente
+bewerten diesen Weg. Der Knoten stellt nur die Frage.
 
 ```
-Beispiel-Baum:
-
-                    ┌──────────────────────────┐
-                    │▐ BLAU ▐ GRÜN ▐  GELB  ▐  │  ← Root zeigt 3 Streifen,
-                    │  ❓ Welche Sprache?        │    weil 3 Kinder unterschiedliche
-                    │                            │    Farben haben
-                    └─────┬──────┬──────┬───────┘
-                          │      │      │
-                   "Python"│  "Java"│  "Rust"│     ← Edge-Labels
-                          │      │      │
-              ┌───────────┘      │      └───────────┐
-              ▼                  ▼                   ▼
-    ┌──────────────┐   ┌──────────────┐   ┌──────────────┐
-    │   BLAU BG    │   │   GRÜN BG    │   │   GELB BG    │
-    │ ❓ Python?    │   │ ❓ Java?      │   │ ❓ Rust?      │
-    └──────┬───────┘   └──────────────┘   └──────────────┘
-           │
-    "Framework"│  "Native"│
-           │          │
-    ┌──────┘          └──────┐
-    ▼                        ▼
-┌──────────────┐   ┌──────────────┐
-│   GRÜN BG    │   │   GELB BG    │
-│ ❓ Django?    │   │ ❓ FastAPI?   │
-└──────────────┘   └──────────────┘
-
-In diesem Fall bekommt "Python?" ebenfalls Streifen:
-
-    ┌──────────────────────┐
-    │▐  GRÜN  ▐   GELB  ▐  │  ← "Python?" zeigt Streifen von seinen
-    │  ❓ Python?            │    Kindern (Django=Grün, FastAPI=Gelb)
-    └──────────────────────┘
-```
-
-### Streifen-Darstellung (CSS):
-```
-┌─────────────────────────────┐
-│▌   ▌   ▌   ▌   ▌   ▌   ▌  │   Vertikale Streifen, gleichmäßig verteilt
-│▌BLU▌GRN▌YLW▌BLU▌GRN▌YLW▌  │   über die gesamte Node-Breite als
-│▌   ▌   ▌   ▌   ▌   ▌   ▌  │   repeating-linear-gradient
-│  ❓ Welche Sprache?         │
-│  Wertung: +5                │
-└─────────────────────────────┘
+VORHER (falsch):                       NACHHER (richtig):
+┌─────────────┐                        ┌─────────────┐
+│ ❓ Sprache?   │                        │ ❓ Sprache?   │
+│ Pro: ...     │ ← Argumente            │ Überlegung   │ ← Bemerkung
+│ Contra: ...  │   auf Knoten           │ zur Sprache  │   auf Knoten
+│ Wertung: +3  │                        └──────┬───────┘
+└──────┬───────┘                               │
+       │                                ┌──────┴───────┐
+    "Python"                            │   "Python"    │
+                                        │  ✅+6  ❌-3  │ ← Argumente
+                                        │  Gesamt: +3  │   auf dem Weg
+                                        └──────────────┘
 ```
 
 ---
 
-## 3. Edge-Label Farbgebung (Kanten-Beschriftungen)
+## 1. Knoten (Nodes) — nur Frage + Bemerkung
 
-Edge-Labels (die Beschriftungen auf den "Wegen") können ebenfalls farblich hinterlegt werden.
-Rechtsklick auf ein Edge-Label zykelt durch die gleichen Farben.
-
-```
-Ohne Farbe:                        Mit Farbe (z.B. Blau):
-┌────────────┐                     ┌────────────┐
-│  Python    │  (slate/default)    │  Python    │  (blauer Hintergrund)
-└────────────┘                     └────────────┘
-
-Im EdgeEditor (Seitenpanel) erscheint ebenfalls ein Farb-Picker.
-```
-
----
-
-## 4. Pro/Contra mit mehreren Argumenten und Gewichtung (1-3)
-
-### Datenstruktur:
-```
-Pro-Argumente:      Gewicht (+1 bis +3)
-Contra-Argumente:   Gewicht (-1 bis -3)
-```
-
-### Detailansicht (viewMode: 'detailed'):
+### Einfache Ansicht (simple):
 ```
 ┌────────────────────────────┐
-│  ❓ Python wählen?          │  ← Hover über ❓ zeigt Bemerkung
-│                            │
-│  ✅ Pro:                   │
-│  ┌────────────────────┐   │
-│  │ Einfach zu lernen  +2│  │
-│  │ Schnelle Entwickl. +3│  │
-│  │ Große Community    +1│  │
-│  │           ───────── │  │
-│  │        Summe:    +6 │  │
-│  └────────────────────┘   │
-│                            │
-│  ❌ Contra:                │
-│  ┌────────────────────┐   │
-│  │ Langsame Laufzeit  -2│  │
-│  │ GIL-Problem        -1│  │
-│  │           ───────── │  │
-│  │        Summe:    -3 │  │
-│  └────────────────────┘   │
-│                            │
-│  ══════════════════════   │
-│  Gesamtwertigkeit:   +3   │
-│                            │
+│  ❓ Welche Sprache?         │  ← Hover ❓ → Bemerkung als Tooltip
 └────────────────────────────┘
 ```
 
-### Normalansicht (viewMode: 'normal'):
+### Normalansicht (normal):
 ```
 ┌────────────────────────────┐
-│  ❓ Python wählen?          │  ← Hover über ❓ zeigt Bemerkung
-│  Wertung: +3               │     (Pro: +6, Contra: -3)
+│  ❓ Welche Sprache?         │  ← Hover ❓ → Bemerkung als Tooltip
+│  💬 Überlegung zur          │
+│     Sprachwahl...           │  ← Bemerkung direkt sichtbar
 └────────────────────────────┘
 ```
 
-### Einfache Ansicht (viewMode: 'simple'):
+### Detailansicht (detailed):
 ```
 ┌────────────────────────────┐
-│  ❓ Python wählen?          │  ← Hover über ❓ zeigt Bemerkung
+│  ❓ Welche Sprache?         │  ← Hover ❓ → Bemerkung als Tooltip
+│  💬 Überlegung zur          │
+│     Sprachwahl...           │  ← Bemerkung direkt sichtbar
 └────────────────────────────┘
+```
+(In normal + detailed ist der Knoten identisch — nur die Edges unterscheiden sich.)
+
+---
+
+## 2. Entscheidungswege (Edges) — Label + Pro/Contra + Wertung
+
+### Einfache Ansicht (simple):
+```
+                ┌──────────┐
+    ────────────│  Python  │────────────
+                └──────────┘
+```
+
+### Normalansicht (normal):
+```
+                ┌──────────────────┐
+    ────────────│ ❓ Python    +3   │────────────
+                └──────────────────┘
+                      ↑          ↑
+                  Hover ❓ →    Gesamtwertigkeit
+                  Begründung     (Pro: +6, Contra: -3)
+```
+
+### Detailansicht (detailed):
+```
+                ┌──────────────────────────┐
+                │  ❓ Python                │  ← Hover ❓ → Begründung
+                │                          │
+                │  ✅ Einfach zu lernen +2  │
+                │  ✅ Schnelle Entwickl.+3  │
+                │  ✅ Große Community   +1  │
+                │             Summe: +6    │
+                │                          │
+                │  ❌ Langsame Laufzeit -2  │
+                │  ❌ GIL-Problem      -1  │
+                │             Summe: -3    │
+                │                          │
+                │  ═══════════════════     │
+                │  Gesamtwertigkeit: +3    │
+    ────────────└──────────────────────────┘────────────
 ```
 
 ---
 
-## 5. Tooltip bei Hover über ❓
+## 3. Komplettes Baum-Beispiel (Normalansicht)
 
-### Knoten-Tooltip:
 ```
-                    ┌──────────────────────────────────┐
-                    │  Dies ist die Bemerkung zum       │
-                    │  Knoten, die als Popup erscheint  │
-                    │  wenn man über das ❓ hovert.      │
-                    └──────────┬───────────────────────┘
-                               │
-┌──────────────────┐           │
-│  ❓ Python?       │ ◄─────────┘  Mouse hover über ❓
-│  Wertung: +3     │
-└──────────────────┘
-```
-
-### Edge-Tooltip (gleiche Funktionalität):
-```
-                    ┌──────────────────────────────────┐
-                    │  Begründung für diese             │
-                    │  Entscheidung...                  │
-                    └──────────┬───────────────────────┘
-                               │
-           ┌──────────┐        │
-           │ ❓ Python │ ◄──────┘  Mouse hover über ❓ im Edge-Label
-           └──────────┘
+┌───────────────────────────┐
+│▐ BLAU ▐ GRÜN ▐  GELB  ▐  │  ← Streifen von Kind-Farben
+│  ❓ Welche Sprache?        │
+│  💬 Analyse der Optionen   │
+└─────┬──────┬──────┬───────┘
+      │      │      │
+  ┌───┴───┐┌─┴──┐┌──┴───┐
+  │❓Py +3││❓Ja││❓Ru -1│     ← Edge-Labels mit Wertung
+  │ BLAU  ││GRÜ ││ GELB │       (Farbe = Zielknoten-Farbe)
+  └───┬───┘└─┬──┘└──┬───┘
+      │      │      │
+      ▼      ▼      ▼
+  ┌───────┐┌──────┐┌───────┐
+  │ BLAU  ││ GRÜN ││ GELB  │
+  │❓Py?  ││❓Ja? ││❓Ru?  │  ← Knoten: nur Frage + Bemerkung
+  │💬...  ││💬... ││💬...  │
+  └───────┘└──────┘└───────┘
 ```
 
 ---
 
-## 6. NodeEditor (Seitenpanel) - Neues Layout
+## 4. NodeEditor (Seitenpanel) — vereinfacht
 
 ```
 ┌──────────────────────────────────┐
@@ -171,12 +127,10 @@ Contra-Argumente:   Gewicht (-1 bis -3)
 │  🎨 FARBE                        │
 │  ⬤  ⬤  ⬤  ⬤                    │
 │  Slt Blu Grn Ylw                │
-│       ^^^                        │
-│    (selected = ring)             │
 │                                  │
 │  ❓ FRAGE                         │
 │  ┌──────────────────────────┐   │
-│  │ Python wählen?            │   │
+│  │ Welche Sprache?           │   │
 │  └──────────────────────────┘   │
 │                                  │
 │  💬 BEMERKUNG                    │
@@ -184,24 +138,62 @@ Contra-Argumente:   Gewicht (-1 bis -3)
 │  │ Überlegung zur Sprache... │   │
 │  └──────────────────────────┘   │
 │                                  │
+├──────────────────────────────────┤
+│  [🗑️ Knoten löschen]             │
+└──────────────────────────────────┘
+
+Kein Pro/Contra mehr auf dem Knoten!
+```
+
+---
+
+## 5. EdgeEditor (Seitenpanel) — mit Pro/Contra + Sterne
+
+```
+┌──────────────────────────────────┐
+│  ↔ Kante bearbeiten          [X] │
+├──────────────────────────────────┤
+│                                  │
+│  → ENTSCHEIDUNG / ALTERNATIVE    │
+│  ┌──────────────────────────┐   │
+│  │ Python                    │   │
+│  └──────────────────────────┘   │
+│                                  │
+│  📄 BEGRÜNDUNG                    │
+│  ┌──────────────────────────┐   │
+│  │ Warum wurde dieser Weg    │   │
+│  │ gewählt...                │   │
+│  └──────────────────────────┘   │
+│                                  │
 │  ✅ PRO-ARGUMENTE                │
 │  ┌──────────────────────────┐   │
-│  │ Einfach zu lernen    [2] │   │  ← Gewichtung 1-3
-│  │ Schnelle Entwicklung [3] │   │
-│  │ Große Community      [1] │   │
+│  │ Einfach lernen   ★★☆ [x]│   │  ← Sterne (1-3) + Entfernen
+│  │ Schnelle Entw.   ★★★ [x]│   │
+│  │ Community         ★☆☆ [x]│   │
 │  │                          │   │
 │  │ [+ Argument hinzufügen]  │   │
+│  │              Summe: +6   │   │
 │  └──────────────────────────┘   │
 │                                  │
 │  ❌ CONTRA-ARGUMENTE             │
 │  ┌──────────────────────────┐   │
-│  │ Langsame Laufzeit    [2] │   │
-│  │ GIL-Problem          [1] │   │
+│  │ Langsame Runtime  ★★☆ [x]│   │
+│  │ GIL-Problem       ★☆☆ [x]│   │
 │  │                          │   │
 │  │ [+ Argument hinzufügen]  │   │
+│  │              Summe: -3   │   │
 │  └──────────────────────────┘   │
 │                                  │
-├──────────────────────────────────┤
-│  [🗑️ Knoten löschen]             │
+│  ┌──────────────────────────┐   │
+│  │  Gesamtwertigkeit:    +3 │   │
+│  └──────────────────────────┘   │
+│                                  │
 └──────────────────────────────────┘
 ```
+
+---
+
+## 6. Tooltip-Verhalten (unverändert)
+
+- **Knoten ❓**: Hover → Bemerkung als Popup
+- **Edge ❓**: Hover → Begründung als Popup
