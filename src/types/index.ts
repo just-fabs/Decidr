@@ -2,11 +2,17 @@ import type { Node, Edge } from '@xyflow/react';
 
 export type ViewMode = 'simple' | 'normal' | 'detailed';
 
+export interface ProConItem {
+  id: string;
+  text: string;
+  weight: number; // 1-3
+}
+
 export interface DecisionNodeData {
   question: string;
   remark: string;
-  pros: string;
-  cons: string;
+  pros: ProConItem[];
+  cons: ProConItem[];
   colorIndex?: number;
   [key: string]: unknown;
 }
@@ -19,16 +25,16 @@ export const NODE_COLORS = [
     headerChild: 'bg-slate-700/30',
     border: 'border-slate-600/50',
     swatch: 'bg-slate-600',
-    minimap: '#334155',
+    hex: '#334155',
   },
   {
-    name: 'Türkis',
-    bg: 'bg-teal-900/95',
-    headerRoot: 'bg-teal-500/20',
-    headerChild: 'bg-teal-700/30',
-    border: 'border-teal-600/50',
-    swatch: 'bg-teal-500',
-    minimap: '#134e4a',
+    name: 'Blau',
+    bg: 'bg-blue-900/95',
+    headerRoot: 'bg-blue-500/20',
+    headerChild: 'bg-blue-700/30',
+    border: 'border-blue-600/50',
+    swatch: 'bg-blue-500',
+    hex: '#1e3a8a',
   },
   {
     name: 'Grün',
@@ -37,7 +43,7 @@ export const NODE_COLORS = [
     headerChild: 'bg-emerald-700/30',
     border: 'border-emerald-600/50',
     swatch: 'bg-emerald-500',
-    minimap: '#064e3b',
+    hex: '#064e3b',
   },
   {
     name: 'Gelb',
@@ -46,7 +52,7 @@ export const NODE_COLORS = [
     headerChild: 'bg-amber-700/30',
     border: 'border-amber-600/50',
     swatch: 'bg-amber-500',
-    minimap: '#78350f',
+    hex: '#78350f',
   },
 ] as const;
 

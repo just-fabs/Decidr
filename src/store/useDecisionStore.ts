@@ -3,6 +3,7 @@ import type {
   DecisionStore,
   DecisionNode,
   DecisionEdge,
+  ProConItem,
 } from '@/types';
 
 function createId(): string {
@@ -17,10 +18,29 @@ function createDefaultNode(id: string, question: string = 'Neue Frage'): Decisio
     data: {
       question,
       remark: '',
-      pros: '',
-      cons: '',
+      pros: [],
+      cons: [],
     },
   };
+}
+
+function migrateProCon(value: unknown): ProConItem[] {
+  if (Array.isArray(value)) return value as ProConItem[];
+  if (typeof value === 'string' && value.trim()) {
+    return [{ id: createId(), text: value, weight: 1 }];
+  }
+  return [];
+}
+
+function migrateNodes(nodes: DecisionNode[]): DecisionNode[] {
+  return nodes.map((node) => ({
+    ...node,
+    data: {
+      ...node.data,
+      pros: migrateProCon(node.data.pros),
+      cons: migrateProCon(node.data.cons),
+    },
+  }));
 }
 
 function getDescendantIds(nodeId: string, edges: DecisionEdge[]): string[] {
@@ -144,7 +164,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
   loadTree: (file) => {
     set({
       title: file.title,
-      nodes: file.nodes,
+      nodes: migrateNodes(file.nodes),
       edges: file.edges,
       selectedNodeId: null,
       selectedEdgeId: null,

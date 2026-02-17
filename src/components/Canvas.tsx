@@ -127,7 +127,19 @@ export default function Canvas() {
         <MiniMap
           nodeColor={(node) => {
             const data = node.data as DecisionNodeData;
-            return NODE_COLORS[(data.colorIndex ?? 0) % NODE_COLOR_COUNT].minimap;
+            const state = useDecisionStore.getState();
+            // Check children's colors first (for stripe representation)
+            const childColorIndices = state.edges
+              .filter((e) => e.source === node.id)
+              .map((e) => {
+                const child = state.nodes.find((n) => n.id === e.target);
+                return ((child?.data.colorIndex ?? 0) % NODE_COLOR_COUNT);
+              })
+              .filter((ci) => ci !== 0);
+            if (childColorIndices.length > 0) {
+              return NODE_COLORS[childColorIndices[0]].hex;
+            }
+            return NODE_COLORS[(data.colorIndex ?? 0) % NODE_COLOR_COUNT].hex;
           }}
           maskColor="rgba(0,0,0,0.5)"
           style={{ backgroundColor: '#0f172a' }}
