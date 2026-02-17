@@ -7,8 +7,50 @@ export interface DecisionNodeData {
   remark: string;
   pros: string;
   cons: string;
+  colorIndex?: number;
   [key: string]: unknown;
 }
+
+export const NODE_COLORS = [
+  {
+    name: 'Standard',
+    bg: 'bg-slate-800/95',
+    headerRoot: 'bg-sky-600/20',
+    headerChild: 'bg-slate-700/30',
+    border: 'border-slate-600/50',
+    swatch: 'bg-slate-600',
+    minimap: '#334155',
+  },
+  {
+    name: 'Türkis',
+    bg: 'bg-teal-900/95',
+    headerRoot: 'bg-teal-500/20',
+    headerChild: 'bg-teal-700/30',
+    border: 'border-teal-600/50',
+    swatch: 'bg-teal-500',
+    minimap: '#134e4a',
+  },
+  {
+    name: 'Grün',
+    bg: 'bg-emerald-900/95',
+    headerRoot: 'bg-emerald-500/20',
+    headerChild: 'bg-emerald-700/30',
+    border: 'border-emerald-600/50',
+    swatch: 'bg-emerald-500',
+    minimap: '#064e3b',
+  },
+  {
+    name: 'Gelb',
+    bg: 'bg-amber-900/90',
+    headerRoot: 'bg-amber-500/20',
+    headerChild: 'bg-amber-700/30',
+    border: 'border-amber-600/50',
+    swatch: 'bg-amber-500',
+    minimap: '#78350f',
+  },
+] as const;
+
+export const NODE_COLOR_COUNT = NODE_COLORS.length;
 
 export interface DecisionEdgeData {
   label: string;
