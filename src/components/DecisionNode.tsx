@@ -1,7 +1,7 @@
 import { memo, useCallback } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import { Plus, MessageSquare, ThumbsUp, ThumbsDown, HelpCircle } from 'lucide-react';
-import type { DecisionNodeData } from '@/types';
+import { type DecisionNodeData, NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
 import { useDecisionStore } from '@/store/useDecisionStore';
 
 type DecisionNodeType = Node<DecisionNodeData, 'decision'>;
@@ -10,6 +10,7 @@ function DecisionNodeComponent({ id, data, selected }: NodeProps<DecisionNodeTyp
   const viewMode = useDecisionStore((s) => s.viewMode);
   const selectNode = useDecisionStore((s) => s.selectNode);
   const addNode = useDecisionStore((s) => s.addNode);
+  const updateNode = useDecisionStore((s) => s.updateNode);
   const edges = useDecisionStore((s) => s.edges);
 
   const isRoot = !edges.some((e) => e.target === id);
@@ -30,17 +31,32 @@ function DecisionNodeComponent({ id, data, selected }: NodeProps<DecisionNodeTyp
     [id, selectNode]
   );
 
+  const handleContextMenu = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const currentIndex = (data.colorIndex ?? 0) % NODE_COLOR_COUNT;
+      const nextIndex = (currentIndex + 1) % NODE_COLOR_COUNT;
+      updateNode(id, { colorIndex: nextIndex });
+    },
+    [id, data.colorIndex, updateNode]
+  );
+
+  const colorIndex = (data.colorIndex ?? 0) % NODE_COLOR_COUNT;
+  const colors = NODE_COLORS[colorIndex];
+
   return (
     <div
       onClick={handleClick}
+      onContextMenu={handleContextMenu}
       className={`
         group relative rounded-xl border shadow-lg transition-all duration-300 cursor-pointer
         ${selected
           ? 'border-sky-400 shadow-sky-400/20 ring-2 ring-sky-400/30'
-          : 'border-slate-600/50 hover:border-slate-500 shadow-black/20'
+          : `${colors.border} hover:border-slate-500 shadow-black/20`
         }
         ${viewMode === 'simple' ? 'min-w-[180px] max-w-[220px]' : 'min-w-[220px] max-w-[300px]'}
-        bg-slate-800/95 backdrop-blur-sm
+        ${colors.bg} backdrop-blur-sm
       `}
     >
       {/* Incoming handle (hidden for root) */}
@@ -55,7 +71,7 @@ function DecisionNodeComponent({ id, data, selected }: NodeProps<DecisionNodeTyp
       {/* Header: Question */}
       <div className={`
         px-3 py-2 rounded-t-xl border-b border-slate-700/50
-        ${isRoot ? 'bg-sky-600/20' : 'bg-slate-700/30'}
+        ${isRoot ? colors.headerRoot : colors.headerChild}
       `}>
         <div className="flex items-start gap-2">
           <HelpCircle className="w-4 h-4 mt-0.5 shrink-0 text-sky-400" />

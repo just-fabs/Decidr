@@ -1,5 +1,6 @@
 import { useDecisionStore } from '@/store/useDecisionStore';
-import { HelpCircle, MessageSquare, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { HelpCircle, MessageSquare, ThumbsUp, ThumbsDown, Palette } from 'lucide-react';
+import { NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
 
 export default function NodeEditor({ nodeId }: { nodeId: string }) {
   const node = useDecisionStore((s) => s.nodes.find((n) => n.id === nodeId));
@@ -8,9 +9,16 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
   if (!node) return null;
 
   const { question, remark, pros, cons } = node.data;
+  const colorIndex = (node.data.colorIndex ?? 0) % NODE_COLOR_COUNT;
 
   return (
     <div className="space-y-4">
+      {/* Color Picker */}
+      <ColorPicker
+        value={colorIndex}
+        onChange={(index) => updateNode(nodeId, { colorIndex: index })}
+      />
+
       {/* Question */}
       <FieldGroup
         icon={<HelpCircle className="w-4 h-4 text-sky-400" />}
@@ -97,6 +105,42 @@ function FieldGroup({
         </label>
       </div>
       {children}
+    </div>
+  );
+}
+
+function ColorPicker({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (index: number) => void;
+}) {
+  return (
+    <div className="space-y-1.5 border-l-2 border-l-slate-600/50 pl-3">
+      <div className="flex items-center gap-1.5">
+        <Palette className="w-4 h-4 text-slate-400" />
+        <label className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+          Farbe
+        </label>
+      </div>
+      <div className="flex items-center gap-2">
+        {NODE_COLORS.map((color, index) => (
+          <button
+            key={index}
+            onClick={() => onChange(index)}
+            className={`
+              w-7 h-7 rounded-full transition-all duration-200
+              ${color.swatch}
+              ${value === index
+                ? 'ring-2 ring-sky-400 ring-offset-2 ring-offset-slate-900 scale-110'
+                : 'hover:scale-110 opacity-70 hover:opacity-100'
+              }
+            `}
+            title={color.name}
+          />
+        ))}
+      </div>
     </div>
   );
 }

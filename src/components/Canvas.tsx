@@ -17,7 +17,8 @@ import DecisionNodeComponent from './DecisionNode';
 import DecisionEdgeComponent from './DecisionEdge';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { useAutoLayout } from '@/hooks/useAutoLayout';
-import type { DecisionNode, DecisionEdge } from '@/types';
+import type { DecisionNode, DecisionEdge, DecisionNodeData } from '@/types';
+import { NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
 
 const nodeTypes = { decision: DecisionNodeComponent };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -124,7 +125,10 @@ export default function Canvas() {
           position="bottom-left"
         />
         <MiniMap
-          nodeColor="#334155"
+          nodeColor={(node) => {
+            const data = node.data as DecisionNodeData;
+            return NODE_COLORS[(data.colorIndex ?? 0) % NODE_COLOR_COUNT].minimap;
+          }}
           maskColor="rgba(0,0,0,0.5)"
           style={{ backgroundColor: '#0f172a' }}
           position="bottom-right"
