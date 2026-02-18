@@ -61,6 +61,8 @@ export interface DecisionEdgeData {
   reasoning: string;
   pros: ProConItem[];
   cons: ProConItem[];
+  labelOffsetX?: number;
+  labelOffsetY?: number;
   [key: string]: unknown;
 }
 
