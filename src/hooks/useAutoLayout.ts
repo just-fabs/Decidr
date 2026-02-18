@@ -4,8 +4,6 @@ import type { DecisionNode, DecisionEdge, ViewMode } from '@/types';
 
 function getNodeDimensions(viewMode: ViewMode, data: DecisionNode['data']): { width: number; height: number } {
   const hasRemark = !!data.remark;
-  const hasPros = !!data.pros;
-  const hasCons = !!data.cons;
 
   switch (viewMode) {
     case 'simple':
@@ -19,9 +17,7 @@ function getNodeDimensions(viewMode: ViewMode, data: DecisionNode['data']): { wi
     case 'detailed': {
       let height = 52;
       if (hasRemark) height += 32;
-      if (hasPros) height += 32;
-      if (hasCons) height += 32;
-      if (!hasRemark && !hasPros && !hasCons) height += 20;
+      else height += 20;
       return { width: 280, height };
     }
   }

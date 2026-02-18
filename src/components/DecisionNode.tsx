@@ -77,7 +77,19 @@ function DecisionNodeComponent({ id, data, selected }: NodeProps<DecisionNodeTyp
       e.stopPropagation();
       const currentIndex = (data.colorIndex ?? 0) % NODE_COLOR_COUNT;
       const nextIndex = (currentIndex + 1) % NODE_COLOR_COUNT;
+      // Color this node
       updateNode(id, { colorIndex: nextIndex });
+      // Propagate to all descendants
+      const allEdges = useDecisionStore.getState().edges;
+      const propagate = (parentId: string) => {
+        for (const edge of allEdges) {
+          if (edge.source === parentId) {
+            updateNode(edge.target, { colorIndex: nextIndex });
+            propagate(edge.target);
+          }
+        }
+      };
+      propagate(id);
     },
     [id, data.colorIndex, updateNode]
   );
