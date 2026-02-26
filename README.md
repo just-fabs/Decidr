@@ -33,19 +33,18 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 4. Use the **view mode toggle** to switch between simple, normal, and detailed views
 5. **Save** your tree as a JSON file, **Load** previously saved trees
 
-### Simpel (outdated)
-<img width="1602" height="1003" alt="image" src="https://github.com/user-attachments/assets/796136eb-3d7d-4ae7-8f77-ee346abaedfd" />
+### Simpel 
+<img width="2514" height="1300" alt="image" src="https://github.com/user-attachments/assets/455c3693-4d91-493a-9b16-b59b54fcff2b" />
 
 
-### Normal (outdated)
-<img width="1870" height="999" alt="image" src="https://github.com/user-attachments/assets/eca55cef-84ae-4820-b155-107804534fac" />
+### Normal
+<img width="2512" height="1292" alt="image" src="https://github.com/user-attachments/assets/10de5660-3c74-49cd-95fb-398975bb846b" />
 
-### Detail (outdated)
-<img width="1594" height="1007" alt="image" src="https://github.com/user-attachments/assets/5e7ef5e7-3593-4f9e-b549-5f678d1a5727" />
 
 ### New (with values and colored paths)
 
-<img width="2463" height="1186" alt="image" src="https://github.com/user-attachments/assets/b95b7a6f-755f-406c-a6f9-973996aa20e5" />
+<img width="2512" height="1302" alt="image" src="https://github.com/user-attachments/assets/e8db6deb-e859-4e75-b23e-88d0145681ab" />
+
 
 
 
