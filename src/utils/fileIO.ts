@@ -83,7 +83,7 @@ export async function loadFromFile(): Promise<DecisionFileSchema | null> {
   });
 }
 
-function validateFileSchema(data: unknown): DecisionFileSchema {
+export function validateFileSchema(data: unknown): DecisionFileSchema {
   const obj = data as Record<string, unknown>;
   if (!obj || typeof obj !== 'object') throw new Error('Invalid file format');
   if (obj.version !== 1) throw new Error('Unsupported file version');
