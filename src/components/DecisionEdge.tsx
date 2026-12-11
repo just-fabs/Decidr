@@ -196,9 +196,7 @@ function DecisionEdgeComponent({
         >
           <div
             onMouseDown={handleLabelMouseDown}
-            className={`flex flex-col items-center justify-center cursor-grab active:cursor-grabbing transition-all duration-200 ${
-              isDraggingRef.current ? '' : ''
-            }`}
+            className={`flex flex-col items-center justify-center cursor-grab active:cursor-grabbing transition-all duration-200`}
             style={{ minHeight: labelHeight }}
           >
             {/* Simple + Normal: compact pill */}

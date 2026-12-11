@@ -25,6 +25,14 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173) in your browser.
 
+Other commands:
+
+```bash
+npm run lint   # ESLint
+npm test       # unit tests (Vitest)
+npm run build  # type check + production build
+```
+
 ## Usage
 
 1. Click the **+** button on any node to add a child decision
@@ -50,7 +58,7 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ## Tech Stack
 
-- React 18 + TypeScript + Vite
+- React 19 + TypeScript + Vite
 - React Flow (@xyflow/react) - Interactive graph visualization
 - Zustand - State management
 - Dagre - Automatic graph layout
