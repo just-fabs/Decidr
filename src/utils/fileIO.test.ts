@@ -36,4 +36,14 @@ describe('validateFileSchema', () => {
   it('lehnt fehlende edges ab', () => {
     expect(() => validateFileSchema({ ...valid, edges: undefined })).toThrow('Missing edges');
   });
+
+  it('lehnt nodes, die kein Array sind, ab', () => {
+    expect(() => validateFileSchema({ ...valid, nodes: {} })).toThrow('Missing nodes');
+    expect(() => validateFileSchema({ ...valid, nodes: 'x' })).toThrow('Missing nodes');
+  });
+
+  it('lehnt edges, die kein Array sind, ab', () => {
+    expect(() => validateFileSchema({ ...valid, edges: 'x' })).toThrow('Missing edges');
+    expect(() => validateFileSchema({ ...valid, edges: {} })).toThrow('Missing edges');
+  });
 });
