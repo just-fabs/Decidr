@@ -8,6 +8,7 @@ import {
 import { HelpCircle, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import type { DecisionEdgeData } from '@/types';
+import { berechneWertung, markierterWegId, wirksameFrageId } from '@/utils/auswertung';
 import { NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
 
 type DecisionEdgeType = Edge<DecisionEdgeData, 'decision'>;
@@ -27,6 +28,15 @@ function twoSegmentPath(
   ].join(' ');
 }
 
+/** AW-36: Marke „Vorne“ vor dem Namen (11 px, 700, Fläche #c2410c, Text weiß) */
+function VorneMarke() {
+  return (
+    <span className="shrink-0 rounded-full bg-aw-vorne px-1.5 py-px text-[11px] font-bold leading-4 text-white">
+      Vorne
+    </span>
+  );
+}
+
 function DecisionEdgeComponent({
   id,
   target,
@@ -42,6 +52,12 @@ function DecisionEdgeComponent({
   const updateEdge = useDecisionStore((s) => s.updateEdge);
   const nodes = useDecisionStore((s) => s.nodes);
   const { getViewport } = useReactFlow();
+  // AW-35/36: nur der Weg zur vorderen Option der ausgewerteten Frage, nur bei offener Auswertung
+  const markiert = useDecisionStore(
+    (s) =>
+      s.auswertungOffen &&
+      markierterWegId(wirksameFrageId(s.nodes, s.edges, s.auswertungFrageId), s.edges) === id,
+  );
 
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
   const isDraggingRef = useRef(false);
@@ -70,24 +86,27 @@ function DecisionEdgeComponent({
   const pros = data?.pros || [];
   const cons = data?.cons || [];
 
-  const proSum = pros.reduce((sum, item) => sum + item.weight, 0);
-  const conSum = cons.reduce((sum, item) => sum + item.weight, 0);
-  const totalScore = proSum - conSum;
-  const hasScore = proSum > 0 || conSum > 0;
+  // Gleiche Rechenregel wie die Auswertung (AW-14, AW-17)
+  const { pro: proSum, con: conSum, gesamt: totalScore, bewertet: hasScore } = berechneWertung(pros, cons);
 
   // Edge stroke color
+  // AW-39/40: Markierung überschreibt die Farbe der Zielfrage, „gewählt“ überschreibt die Markierung
   const strokeColor = selected
-    ? '#38bdf8'
-    : targetColorIndex !== 0
+    ? '#d4d4d4'
+    : markiert
+      ? '#f97316'
+      : targetColorIndex !== 0
       ? targetColor.hex
-      : '#475569';
+      : '#737373';
 
   // Label background classes
   const labelBgClasses = selected
-    ? 'bg-sky-500/30 text-sky-200 border border-sky-400/40'
-    : targetColorIndex !== 0
-      ? `${targetColor.bg} text-slate-200 border ${targetColor.border}`
-      : 'bg-slate-700/80 text-slate-300 border border-slate-600/50 hover:bg-slate-600/80';
+    ? 'bg-neutral-400/30 text-neutral-100 border border-neutral-300/40'
+    : markiert
+      ? `${targetColorIndex !== 0 ? targetColor.bg : 'bg-neutral-700/80'} text-neutral-200 border-2 border-aw-orange`
+      : targetColorIndex !== 0
+      ? `${targetColor.bg} text-neutral-200 border ${targetColor.border}`
+      : 'bg-neutral-700/80 text-neutral-300 border border-neutral-600/50 hover:bg-neutral-600/80';
 
   // --- foreignObject dimensions ---
   let labelHeight = 32;
@@ -170,7 +189,7 @@ function DecisionEdgeComponent({
         d={edgePath}
         fill="none"
         stroke={strokeColor}
-        strokeWidth={selected ? 2.5 : 2}
+        strokeWidth={markiert ? 3 : selected ? 2.5 : 2}
         style={{ transition: 'stroke 0.2s, stroke-width 0.2s' }}
       />
 
@@ -204,15 +223,16 @@ function DecisionEdgeComponent({
               <span
                 className={`text-xs font-medium px-2.5 py-1 rounded-full transition-colors duration-200 inline-flex items-center gap-1.5 whitespace-nowrap ${labelBgClasses}`}
               >
+                {markiert && <VorneMarke />}
                 {label}
                 {viewMode === 'normal' && hasScore && (
                   <span
                     className={`font-bold ${
                       totalScore > 0
-                        ? 'text-emerald-400'
+                        ? 'text-neutral-300'
                         : totalScore < 0
-                          ? 'text-rose-400'
-                          : 'text-slate-400'
+                          ? 'text-neutral-300'
+                          : 'text-neutral-400'
                     }`}
                   >
                     {totalScore > 0 ? '+' : ''}
@@ -236,6 +256,7 @@ function DecisionEdgeComponent({
               <div className={`rounded-lg px-3 py-2 w-full text-xs ${labelBgClasses}`}>
                 {/* Header with label + tooltip */}
                 <div className="flex items-center gap-1.5 font-medium">
+                  {markiert && <VorneMarke />}
                   <span className="truncate">{label}</span>
                   {reasoning && (
                     <span
@@ -252,13 +273,13 @@ function DecisionEdgeComponent({
                 {pros.length > 0 && (
                   <div className="mt-1 space-y-0.5">
                     {pros.map((item) => (
-                      <div key={item.id} className="flex items-center gap-1.5 text-emerald-400">
+                      <div key={item.id} className="flex items-center gap-1.5 text-neutral-300">
                         <ThumbsUp className="w-3 h-3 shrink-0" />
-                        <span className="text-slate-300 flex-1 truncate">{item.text}</span>
+                        <span className="text-neutral-300 flex-1 truncate">{item.text}</span>
                         <span className="font-semibold shrink-0">+{item.weight}</span>
                       </div>
                     ))}
-                    <div className="text-right text-emerald-400 font-medium">
+                    <div className="text-right text-neutral-300 font-medium">
                       Summe: +{proSum}
                     </div>
                   </div>
@@ -268,13 +289,13 @@ function DecisionEdgeComponent({
                 {cons.length > 0 && (
                   <div className="mt-1 space-y-0.5">
                     {cons.map((item) => (
-                      <div key={item.id} className="flex items-center gap-1.5 text-rose-400">
+                      <div key={item.id} className="flex items-center gap-1.5 text-neutral-300">
                         <ThumbsDown className="w-3 h-3 shrink-0" />
-                        <span className="text-slate-300 flex-1 truncate">{item.text}</span>
+                        <span className="text-neutral-300 flex-1 truncate">{item.text}</span>
                         <span className="font-semibold shrink-0">-{item.weight}</span>
                       </div>
                     ))}
-                    <div className="text-right text-rose-400 font-medium">
+                    <div className="text-right text-neutral-300 font-medium">
                       Summe: -{conSum}
                     </div>
                   </div>
@@ -282,15 +303,15 @@ function DecisionEdgeComponent({
 
                 {/* Total score */}
                 {hasScore && (
-                  <div className="flex items-center justify-between border-t border-slate-600/50 mt-1.5 pt-1.5">
-                    <span className="text-slate-400 font-medium">Gesamt:</span>
+                  <div className="flex items-center justify-between border-t border-neutral-600/50 mt-1.5 pt-1.5">
+                    <span className="text-neutral-400 font-medium">Gesamt:</span>
                     <span
                       className={`font-bold ${
                         totalScore > 0
-                          ? 'text-emerald-400'
+                          ? 'text-neutral-300'
                           : totalScore < 0
-                            ? 'text-rose-400'
-                            : 'text-slate-400'
+                            ? 'text-neutral-300'
+                            : 'text-neutral-400'
                       }`}
                     >
                       {totalScore > 0 ? '+' : ''}
@@ -317,13 +338,13 @@ function DecisionEdgeComponent({
               zIndex: 99999,
               pointerEvents: 'none',
             }}
-            className="px-3 py-2 rounded-lg bg-slate-700 border border-slate-600 text-xs text-slate-200 shadow-xl min-w-[150px] max-w-[250px] whitespace-pre-wrap break-words"
+            className="px-3 py-2 rounded-lg bg-neutral-700 border border-neutral-600 text-xs text-neutral-200 shadow-xl min-w-[150px] max-w-[250px] whitespace-pre-wrap break-words"
           >
             {reasoning}
             <div
               className="absolute top-full left-1/2 -translate-x-1/2 -mt-px
                 w-0 h-0 border-l-[6px] border-r-[6px] border-t-[6px]
-                border-l-transparent border-r-transparent border-t-slate-700"
+                border-l-transparent border-r-transparent border-t-neutral-700"
             />
           </div>,
           document.body,

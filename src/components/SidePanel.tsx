@@ -34,8 +34,8 @@ export default function SidePanel() {
       className={`
         fixed top-0 right-0 h-full z-40
         w-80 lg:w-96
-        bg-slate-900/95 backdrop-blur-md
-        border-l border-slate-700/50
+        bg-neutral-900/95 backdrop-blur-md
+        border-l border-neutral-700/50
         shadow-2xl shadow-black/40
         transition-transform duration-300 ease-in-out
         ${isOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'}
@@ -43,23 +43,23 @@ export default function SidePanel() {
       `}
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-700/50">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-700/50">
         <div className="flex items-center gap-2">
           {selectedNodeId ? (
             <>
-              <CircleDot className="w-4 h-4 text-sky-400" />
-              <h2 className="text-sm font-semibold text-slate-200">Knoten bearbeiten</h2>
+              <CircleDot className="w-4 h-4 text-neutral-300" />
+              <h2 className="text-sm font-semibold text-neutral-200">Knoten bearbeiten</h2>
             </>
           ) : (
             <>
-              <ArrowRightLeft className="w-4 h-4 text-sky-400" />
-              <h2 className="text-sm font-semibold text-slate-200">Kante bearbeiten</h2>
+              <ArrowRightLeft className="w-4 h-4 text-neutral-300" />
+              <h2 className="text-sm font-semibold text-neutral-200">Kante bearbeiten</h2>
             </>
           )}
         </div>
         <button
           onClick={clearSelection}
-          className="p-1.5 rounded-md text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 transition-colors"
+          className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-neutral-700/50 transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
@@ -73,7 +73,7 @@ export default function SidePanel() {
 
       {/* Footer with delete */}
       {selectedNodeId && !isRoot && (
-        <div className="px-4 py-3 border-t border-slate-700/50">
+        <div className="px-4 py-3 border-t border-neutral-700/50">
           <button
             onClick={handleDelete}
             className="

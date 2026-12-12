@@ -2,7 +2,23 @@
 
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --color-slate-925: #0b1120;
+  --color-neutral-925: #121212;
+
+  /* Auswertung (Spec „Farben“): Grau, Orange nur am Ergebnis */
+  --color-aw-flaeche: #1c1c1c;
+  --color-aw-feld: #262626;
+  --color-aw-gedrueckt: #333333;
+  --color-aw-reiter: #3a3a3a;
+  --color-aw-linie: #2e2e2e;
+  --color-aw-rahmen: #6b6b6b;
+  --color-aw-text: #f5f5f5;
+  --color-aw-grau: #b4b4b4;
+  --color-aw-blass: #949494;
+  --color-aw-orange: #f97316;
+  --color-aw-vorne: #c2410c;
+  --color-aw-wertung: #fb923c;
+  --color-aw-dagegen: #8a8a8a;
+  --color-aw-spur: #2a2a2a;
 }
 
 html, body, #root {
@@ -14,8 +30,8 @@ html, body, #root {
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--color-slate-925);
-  color: #e2e8f0;
+  background-color: var(--color-neutral-925);
+  color: #e5e5e5;
 }
 
 /* React Flow overrides */
@@ -30,23 +46,23 @@ body {
 .react-flow__controls {
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid #334155;
+  border: 1px solid #404040;
   box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3);
 }
 
 .react-flow__controls button {
-  background-color: #1e293b;
-  color: #e2e8f0;
-  border-bottom: 1px solid #334155;
+  background-color: #262626;
+  color: #e5e5e5;
+  border-bottom: 1px solid #404040;
 }
 
 .react-flow__controls button:hover {
-  background-color: #334155;
+  background-color: #404040;
 }
 
 .react-flow__minimap {
   border-radius: 8px;
-  border: 1px solid #334155;
+  border: 1px solid #404040;
   overflow: hidden;
 }
 
@@ -58,11 +74,11 @@ body {
 /* Form field styles */
 .field-textarea {
   width: 100%;
-  background-color: #1e293b;
-  border: 1px solid #334155;
+  background-color: #262626;
+  border: 1px solid #404040;
   border-radius: 0.5rem;
   padding: 0.5rem 0.75rem;
-  color: #e2e8f0;
+  color: #e5e5e5;
   font-size: 0.8125rem;
   line-height: 1.5;
   resize: vertical;
@@ -71,21 +87,21 @@ body {
 }
 
 .field-textarea:focus {
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
+  border-color: #d4d4d4;
+  box-shadow: 0 0 0 2px rgba(212, 212, 212, 0.15);
 }
 
 .field-textarea::placeholder {
-  color: #475569;
+  color: #737373;
 }
 
 .field-input {
   width: 100%;
-  background-color: #1e293b;
-  border: 1px solid #334155;
+  background-color: #262626;
+  border: 1px solid #404040;
   border-radius: 0.5rem;
   padding: 0.5rem 0.75rem;
-  color: #e2e8f0;
+  color: #e5e5e5;
   font-size: 0.8125rem;
   line-height: 1.5;
   outline: none;
@@ -93,10 +109,16 @@ body {
 }
 
 .field-input:focus {
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
+  border-color: #d4d4d4;
+  box-shadow: 0 0 0 2px rgba(212, 212, 212, 0.15);
 }
 
 .field-input::placeholder {
-  color: #475569;
+  color: #737373;
+}
+
+/* AW-57: Fokus-Ring der neuen Bedienelemente */
+.aw-fokus:focus-visible {
+  outline: 2px solid #f5f5f5;
+  outline-offset: 2px;
 }

@@ -21,7 +21,7 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
 
       {/* Question */}
       <FieldGroup
-        icon={<HelpCircle className="w-4 h-4 text-sky-400" />}
+        icon={<HelpCircle className="w-4 h-4 text-neutral-300" />}
         label="Frage / Entscheidungspunkt"
       >
         <textarea
@@ -35,7 +35,7 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
 
       {/* Remark */}
       <FieldGroup
-        icon={<MessageSquare className="w-4 h-4 text-slate-400" />}
+        icon={<MessageSquare className="w-4 h-4 text-neutral-400" />}
         label="Bemerkung"
       >
         <textarea
@@ -60,10 +60,10 @@ function FieldGroup({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-1.5 border-l-2 pl-3 border-l-slate-600/50">
+    <div className="space-y-1.5 border-l-2 pl-3 border-l-neutral-600/50">
       <div className="flex items-center gap-1.5">
         {icon}
-        <label className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+        <label className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
           {label}
         </label>
       </div>
@@ -80,10 +80,10 @@ function ColorPicker({
   onChange: (index: number) => void;
 }) {
   return (
-    <div className="space-y-1.5 border-l-2 border-l-slate-600/50 pl-3">
+    <div className="space-y-1.5 border-l-2 border-l-neutral-600/50 pl-3">
       <div className="flex items-center gap-1.5">
-        <Palette className="w-4 h-4 text-slate-400" />
-        <label className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+        <Palette className="w-4 h-4 text-neutral-400" />
+        <label className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
           Farbe
         </label>
       </div>
@@ -96,7 +96,7 @@ function ColorPicker({
               w-7 h-7 rounded-full transition-all duration-200
               ${color.swatch}
               ${value === index
-                ? 'ring-2 ring-sky-400 ring-offset-2 ring-offset-slate-900 scale-110'
+                ? 'ring-2 ring-neutral-300 ring-offset-2 ring-offset-neutral-900 scale-110'
                 : 'hover:scale-110 opacity-70 hover:opacity-100'
               }
             `}

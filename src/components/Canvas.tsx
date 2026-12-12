@@ -95,7 +95,7 @@ export default function Canvas() {
   );
 
   return (
-    <div className="flex-1 h-full">
+    <div className="absolute inset-0">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -112,13 +112,13 @@ export default function Canvas() {
         minZoom={0.1}
         maxZoom={2}
         proOptions={{ hideAttribution: true }}
-        className="bg-slate-925"
+        className="bg-neutral-925"
       >
         <Background
           variant={BackgroundVariant.Dots}
           gap={20}
           size={1}
-          color="#1e293b"
+          color="#262626"
         />
         <Controls
           showInteractive={false}
@@ -142,7 +142,7 @@ export default function Canvas() {
             return NODE_COLORS[(data.colorIndex ?? 0) % NODE_COLOR_COUNT].hex;
           }}
           maskColor="rgba(0,0,0,0.5)"
-          style={{ backgroundColor: '#0f172a' }}
+          style={{ backgroundColor: '#171717' }}
           position="bottom-right"
         />
       </ReactFlow>

@@ -5,6 +5,7 @@ import type {
   DecisionEdge,
   ProConItem,
 } from '@/types';
+import { startFrageId } from '@/utils/auswertung';
 
 function createId(): string {
   return `node_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
@@ -67,6 +68,10 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
   selectedNodeId: null,
   selectedEdgeId: null,
 
+  auswertungOffen: false,
+  auswertungFrageId: null,
+  reiter: 'baum',
+
   setTitle: (title) => set({ title }),
 
   setViewMode: (viewMode) => set({ viewMode }),
@@ -126,6 +131,10 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
         ? null
         : state.selectedNodeId,
       selectedEdgeId: null,
+      auswertungFrageId:
+        state.auswertungFrageId && idsToRemove.has(state.auswertungFrageId)
+          ? null
+          : state.auswertungFrageId,
     });
   },
 
@@ -143,11 +152,56 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
 
   setEdges: (edges) => set({ edges }),
 
-  selectNode: (id) => set({ selectedNodeId: id, selectedEdgeId: null }),
+  // AW-10: Solange die Auswertung offen ist, wertet ein Klick auf eine Frage diese aus,
+  // ein Klick auf einen Weg die Frage, von der er ausgeht.
+  selectNode: (id) =>
+    set((state) => ({
+      selectedNodeId: id,
+      selectedEdgeId: null,
+      auswertungFrageId: state.auswertungOffen && id ? id : state.auswertungFrageId,
+    })),
 
-  selectEdge: (id) => set({ selectedEdgeId: id, selectedNodeId: null }),
+  selectEdge: (id) =>
+    set((state) => {
+      const edge = id ? state.edges.find((e) => e.id === id) : undefined;
+      return {
+        selectedEdgeId: id,
+        selectedNodeId: null,
+        auswertungFrageId:
+          state.auswertungOffen && edge ? edge.source : state.auswertungFrageId,
+      };
+    }),
 
   clearSelection: () => set({ selectedNodeId: null, selectedEdgeId: null }),
+
+  // AW-6, AW-9: Öffnen hebt die Auswahl auf und wählt die Frage nach fester Reihenfolge
+  oeffneAuswertung: () =>
+    set((state) => ({
+      auswertungOffen: true,
+      reiter: 'auswertung',
+      auswertungFrageId: startFrageId({
+        nodes: state.nodes,
+        edges: state.edges,
+        selectedNodeId: state.selectedNodeId,
+        selectedEdgeId: state.selectedEdgeId,
+        letzteFrageId: state.auswertungFrageId,
+      }),
+      selectedNodeId: null,
+      selectedEdgeId: null,
+    })),
+
+  schliesseAuswertung: () => set({ auswertungOffen: false, reiter: 'baum' }),
+
+  setAuswertungFrage: (id) => set({ auswertungFrageId: id }),
+
+  // AW-45: Sobald „Auswertung“ einmal gewählt wurde, gilt die Auswertung als offen.
+  waehleReiter: (reiter) => {
+    if (reiter === 'auswertung' && !get().auswertungOffen) get().oeffneAuswertung();
+    else set({ reiter });
+  },
+
+  passeReiterAn: () =>
+    set((state) => ({ reiter: state.auswertungOffen ? 'auswertung' : 'baum' })),
 
   newTree: () => {
     const rootId = createId();
@@ -157,6 +211,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
       edges: [],
       selectedNodeId: null,
       selectedEdgeId: null,
+      auswertungFrageId: null,
       viewMode: 'normal',
     });
   },
@@ -168,6 +223,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
       edges: migrateEdges(file.edges),
       selectedNodeId: null,
       selectedEdgeId: null,
+      auswertungFrageId: null,
     });
   },
 

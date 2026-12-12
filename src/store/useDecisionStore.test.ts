@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { validateFileSchema } from '@/utils/fileIO';
+import { autoSave } from '@/utils/localStorage';
 import type { DecisionFileSchema } from '@/types';
 
 describe('Speichern/Laden-Rundlauf', () => {
@@ -73,5 +74,172 @@ describe('Speichern/Laden-Rundlauf', () => {
     expect(edge.data?.cons).toEqual([{ id: expect.any(String), text: 'Gegen', weight: 1 }]);
     expect(s().selectedNodeId).toBeNull();
     expect(s().selectedEdgeId).toBeNull();
+  });
+});
+
+describe('Auswertung im Store (AW-6, AW-8, AW-9, AW-10, AW-13, AW-45, AW-49)', () => {
+  const s = () => useDecisionStore.getState();
+  let rootId = '';
+  let a = '';
+  let b = '';
+  let edgeA = '';
+
+  beforeEach(() => {
+    s().newTree();
+    s().schliesseAuswertung();
+    rootId = s().nodes[0].id;
+    a = s().addNode(rootId, 'A');
+    b = s().addNode(a, 'B');
+    edgeA = s().edges.find((e) => e.target === a)!.id;
+  });
+
+  it('startet zu, Reiter Baum', () => {
+    expect(s().auswertungOffen).toBe(false);
+    expect(s().reiter).toBe('baum');
+  });
+
+  it('Öffnen hebt die Auswahl auf und wertet die gewählte Frage aus (AW-6, AW-9)', () => {
+    s().selectNode(a);
+    s().oeffneAuswertung();
+    expect(s().auswertungOffen).toBe(true);
+    expect(s().auswertungFrageId).toBe(a);
+    expect(s().selectedNodeId).toBeNull();
+    expect(s().selectedEdgeId).toBeNull();
+  });
+
+  it('gewählter Weg: Frage, von der er ausgeht (AW-9)', () => {
+    const edgeB = s().edges.find((e) => e.target === b)!.id;
+    s().selectEdge(edgeB);
+    s().oeffneAuswertung();
+    expect(s().auswertungFrageId).toBe(a);
+  });
+
+  it('ohne Auswahl: zuletzt ausgewertete Frage, sonst Wurzel (AW-9)', () => {
+    s().oeffneAuswertung();
+    expect(s().auswertungFrageId).toBe(rootId);
+    s().setAuswertungFrage(a);
+    s().schliesseAuswertung();
+    s().oeffneAuswertung();
+    expect(s().auswertungFrageId).toBe(a);
+  });
+
+  it('bei offener Auswertung wertet ein Klick auf Frage/Weg diese Frage aus (AW-10)', () => {
+    s().oeffneAuswertung();
+    s().selectNode(b);
+    expect(s().auswertungFrageId).toBe(b);
+    s().selectEdge(edgeA);
+    expect(s().auswertungFrageId).toBe(rootId);
+  });
+
+  it('bei zu bleibt die gemerkte Frage beim Klick unverändert', () => {
+    s().selectNode(b);
+    expect(s().auswertungFrageId).toBeNull();
+  });
+
+  it('Neu und Laden setzen die Frage zurück, offen bleibt (AW-13)', () => {
+    s().oeffneAuswertung();
+    s().setAuswertungFrage(a);
+    s().loadTree(s().toFileSchema());
+    expect(s().auswertungFrageId).toBeNull();
+    expect(s().auswertungOffen).toBe(true);
+    s().setAuswertungFrage(a);
+    s().newTree();
+    expect(s().auswertungFrageId).toBeNull();
+    expect(s().auswertungOffen).toBe(true);
+  });
+
+  it('Löschen der ausgewerteten Frage setzt sie zurück (AW-13)', () => {
+    s().oeffneAuswertung();
+    s().setAuswertungFrage(a);
+    s().deleteNode(a);
+    expect(s().auswertungFrageId).toBeNull();
+  });
+
+  it('Handy: Reiter „Auswertung“ gilt als offen, Zurück auf „Baum“ lässt sie offen (AW-45)', () => {
+    s().waehleReiter('auswertung');
+    expect(s().auswertungOffen).toBe(true);
+    s().waehleReiter('baum');
+    expect(s().reiter).toBe('baum');
+    expect(s().auswertungOffen).toBe(true);
+  });
+
+  it('Breitenwechsel: offen → Reiter Auswertung, zu → Baum (AW-49)', () => {
+    s().oeffneAuswertung();
+    s().waehleReiter('baum');
+    s().passeReiterAn();
+    expect(s().reiter).toBe('auswertung');
+    s().schliesseAuswertung();
+    s().passeReiterAn();
+    expect(s().reiter).toBe('baum');
+  });
+});
+
+describe('Auswertung wird nicht gespeichert (AW-8, AW-59, E1)', () => {
+  const s = () => useDecisionStore.getState();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-12T10:00:00.000Z'));
+    localStorage.clear();
+    s().newTree();
+    s().schliesseAuswertung();
+    const root = s().nodes[0].id;
+    const x = s().addNode(root, 'X');
+    s().addNode(root, 'Y');
+    const ex = s().edges.find((e) => e.target === x)!;
+    s().updateEdge(ex.id, { pros: [{ id: 'p', text: 'p', weight: 2 }] });
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('Datei und localStorage sind mit offener Auswertung byte-gleich zu ohne', () => {
+    autoSave(s().toFileSchema());
+    const dateiZu = JSON.stringify(s().toFileSchema());
+    const speicherZu = localStorage.getItem('decidr_autosave');
+
+    s().oeffneAuswertung();
+    s().setAuswertungFrage(s().nodes[0].id);
+    s().waehleReiter('auswertung');
+    localStorage.clear();
+    autoSave(s().toFileSchema());
+    const dateiOffen = JSON.stringify(s().toFileSchema());
+    const speicherOffen = localStorage.getItem('decidr_autosave');
+
+    expect(dateiOffen).toBe(dateiZu);
+    expect(speicherOffen).toBe(speicherZu);
+    expect(Object.keys(s().toFileSchema()).sort()).toEqual(
+      ['createdAt', 'edges', 'nodes', 'title', 'updatedAt', 'version'],
+    );
+    expect(dateiOffen).not.toMatch(/auswertung|reiter/i);
+  });
+
+  it('alte Datei mit version 1 lädt unverändert und speichert dieselben Felder', () => {
+    const alt: DecisionFileSchema = {
+      version: 1,
+      title: 'Alt',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      nodes: [
+        { id: 'r', type: 'decision', position: { x: 0, y: 0 }, data: { question: 'Q', remark: '' } },
+        { id: 'k', type: 'decision', position: { x: 5, y: 5 }, data: { question: 'K', remark: '', colorIndex: 1 } },
+      ],
+      edges: [
+        {
+          id: 'e',
+          source: 'r',
+          target: 'k',
+          type: 'decision',
+          data: { label: 'L', reasoning: '', pros: [{ id: 'p', text: '', weight: 3 }], cons: [], labelOffsetX: 4 },
+        },
+      ],
+    };
+    const geladen = validateFileSchema(JSON.parse(JSON.stringify(alt)));
+    s().oeffneAuswertung();
+    s().loadTree(geladen);
+    const neu = s().toFileSchema();
+    expect(neu.version).toBe(1);
+    expect(neu.title).toBe('Alt');
+    expect(neu.nodes).toEqual(alt.nodes);
+    expect(neu.edges).toEqual(alt.edges);
   });
 });
