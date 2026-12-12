@@ -13,7 +13,7 @@ export default function DetailSlider() {
   const setViewMode = useDecisionStore((s) => s.setViewMode);
 
   return (
-    <div className="flex items-center gap-1 bg-slate-800 rounded-lg p-1 border border-slate-700/50">
+    <div className="flex items-center gap-1 bg-neutral-800 rounded-lg p-1 border border-neutral-700/50">
       {modes.map((mode) => (
         <button
           key={mode.value}
@@ -22,11 +22,13 @@ export default function DetailSlider() {
             flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium
             transition-all duration-200
             ${viewMode === mode.value
-              ? 'bg-sky-500/20 text-sky-300 shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
+              ? 'bg-neutral-400/20 text-neutral-200 shadow-sm'
+              : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-700/50'
             }
           `}
           title={mode.label}
+          aria-label={mode.label}
+          aria-pressed={viewMode === mode.value}
         >
           {mode.icon}
           <span className="hidden sm:inline">{mode.label}</span>

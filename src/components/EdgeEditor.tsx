@@ -1,6 +1,7 @@
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { ArrowRight, FileText, ThumbsUp, ThumbsDown, Plus, X, Star } from 'lucide-react';
 import type { ProConItem } from '@/types';
+import { berechneWertung } from '@/utils/auswertung';
 
 let itemCounter = 0;
 function createItemId(): string {
@@ -43,16 +44,15 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
     updateEdge(edgeId, { cons: cons.filter((item) => item.id !== itemId) });
   };
 
-  const proSum = pros.reduce((sum, item) => sum + item.weight, 0);
-  const conSum = cons.reduce((sum, item) => sum + item.weight, 0);
+  const { pro: proSum, con: conSum } = berechneWertung(pros, cons);
 
   return (
     <div className="space-y-4">
       {/* Label */}
       <FieldGroup
-        icon={<ArrowRight className="w-4 h-4 text-sky-400" />}
+        icon={<ArrowRight className="w-4 h-4 text-neutral-300" />}
         label="Entscheidung / Alternative"
-        borderColor="border-l-sky-500/50"
+        borderColor="border-l-neutral-400/50"
       >
         <input
           type="text"
@@ -65,9 +65,9 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
 
       {/* Reasoning */}
       <FieldGroup
-        icon={<FileText className="w-4 h-4 text-amber-400" />}
+        icon={<FileText className="w-4 h-4 text-neutral-300" />}
         label="Begründung"
-        borderColor="border-l-amber-500/50"
+        borderColor="border-l-neutral-500/50"
       >
         <textarea
           value={reasoning}
@@ -80,9 +80,9 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
 
       {/* Pros */}
       <FieldGroup
-        icon={<ThumbsUp className="w-4 h-4 text-emerald-400" />}
+        icon={<ThumbsUp className="w-4 h-4 text-neutral-300" />}
         label="Pro-Argumente"
-        borderColor="border-l-emerald-500/50"
+        borderColor="border-l-neutral-500/50"
       >
         <div className="space-y-2">
           {pros.map((item) => (
@@ -96,13 +96,13 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
           ))}
           <button
             onClick={addProItem}
-            className="flex items-center gap-1.5 text-xs text-emerald-400 hover:text-emerald-300 transition-colors"
+            className="flex items-center gap-1.5 text-xs text-neutral-300 hover:text-neutral-200 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             Argument hinzufügen
           </button>
           {pros.length > 0 && (
-            <div className="text-xs text-right text-emerald-400 font-medium border-t border-slate-700/50 pt-1">
+            <div className="text-xs text-right text-neutral-300 font-medium border-t border-neutral-700/50 pt-1">
               Summe: +{proSum}
             </div>
           )}
@@ -111,9 +111,9 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
 
       {/* Cons */}
       <FieldGroup
-        icon={<ThumbsDown className="w-4 h-4 text-rose-400" />}
+        icon={<ThumbsDown className="w-4 h-4 text-neutral-300" />}
         label="Contra-Argumente"
-        borderColor="border-l-rose-500/50"
+        borderColor="border-l-neutral-500/50"
       >
         <div className="space-y-2">
           {cons.map((item) => (
@@ -127,13 +127,13 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
           ))}
           <button
             onClick={addConItem}
-            className="flex items-center gap-1.5 text-xs text-rose-400 hover:text-rose-300 transition-colors"
+            className="flex items-center gap-1.5 text-xs text-neutral-300 hover:text-neutral-200 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             Argument hinzufügen
           </button>
           {cons.length > 0 && (
-            <div className="text-xs text-right text-rose-400 font-medium border-t border-slate-700/50 pt-1">
+            <div className="text-xs text-right text-neutral-300 font-medium border-t border-neutral-700/50 pt-1">
               Summe: -{conSum}
             </div>
           )}
@@ -142,10 +142,10 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
 
       {/* Total */}
       {(pros.length > 0 || cons.length > 0) && (
-        <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-700/30 border border-slate-600/30">
-          <span className="text-xs font-medium text-slate-400">Gesamtwertigkeit:</span>
+        <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-neutral-700/30 border border-neutral-600/30">
+          <span className="text-xs font-medium text-neutral-400">Gesamtwertigkeit:</span>
           <span className={`text-sm font-bold ${
-            proSum - conSum > 0 ? 'text-emerald-400' : proSum - conSum < 0 ? 'text-rose-400' : 'text-slate-400'
+            proSum - conSum > 0 ? 'text-neutral-300' : proSum - conSum < 0 ? 'text-neutral-300' : 'text-neutral-400'
           }`}>
             {proSum - conSum > 0 ? '+' : ''}{proSum - conSum}
           </span>
@@ -166,8 +166,8 @@ function ArgumentRow({
   onRemove: () => void;
   variant: 'pro' | 'contra';
 }) {
-  const starColor = variant === 'pro' ? 'text-emerald-400' : 'text-rose-400';
-  const starInactive = 'text-slate-600';
+  const starColor = variant === 'pro' ? 'text-neutral-300' : 'text-neutral-300';
+  const starInactive = 'text-neutral-600';
 
   return (
     <div className="flex items-start gap-2">
@@ -195,7 +195,7 @@ function ArgumentRow({
       </div>
       <button
         onClick={onRemove}
-        className="p-0.5 mt-0.5 text-slate-500 hover:text-rose-400 transition-colors shrink-0"
+        className="p-0.5 mt-0.5 text-neutral-500 hover:text-rose-400 transition-colors shrink-0"
         title="Entfernen"
       >
         <X className="w-3.5 h-3.5" />
@@ -219,7 +219,7 @@ function FieldGroup({
     <div className={`space-y-1.5 border-l-2 pl-3 ${borderColor}`}>
       <div className="flex items-center gap-1.5">
         {icon}
-        <label className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+        <label className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
           {label}
         </label>
       </div>

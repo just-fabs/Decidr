@@ -18,12 +18,12 @@ export interface DecisionNodeData {
 export const NODE_COLORS = [
   {
     name: 'Standard',
-    bg: 'bg-slate-800/95',
-    headerRoot: 'bg-sky-600/20',
-    headerChild: 'bg-slate-700/30',
-    border: 'border-slate-600/50',
-    swatch: 'bg-slate-600',
-    hex: '#334155',
+    bg: 'bg-neutral-800/95',
+    headerRoot: 'bg-neutral-500/20',
+    headerChild: 'bg-neutral-700/30',
+    border: 'border-neutral-600/50',
+    swatch: 'bg-neutral-600',
+    hex: '#404040',
   },
   {
     name: 'Blau',
@@ -78,6 +78,8 @@ export interface DecisionFileSchema {
   edges: DecisionEdge[];
 }
 
+export type AuswertungReiter = 'baum' | 'auswertung';
+
 export interface DecisionStore {
   // Data
   title: string;
@@ -88,6 +90,13 @@ export interface DecisionStore {
   // Selection
   selectedNodeId: string | null;
   selectedEdgeId: string | null;
+
+  // Auswertung (nur Anzeige-Zustand, nie in Datei oder Auto-Save: AW-8, AW-59)
+  auswertungOffen: boolean;
+  /** zuletzt ausgewertete Frage; gibt es sie nicht mehr, gilt die Wurzel (AW-13) */
+  auswertungFrageId: string | null;
+  /** gewählter Reiter am Handy (AW-42 bis AW-45) */
+  reiter: AuswertungReiter;
 
   // Actions - Tree
   setTitle: (title: string) => void;
@@ -107,6 +116,14 @@ export interface DecisionStore {
   selectNode: (id: string | null) => void;
   selectEdge: (id: string | null) => void;
   clearSelection: () => void;
+
+  // Actions - Auswertung
+  oeffneAuswertung: () => void;
+  schliesseAuswertung: () => void;
+  setAuswertungFrage: (id: string) => void;
+  waehleReiter: (reiter: AuswertungReiter) => void;
+  /** AW-49: Fensterbreite über 768 px gewechselt */
+  passeReiterAn: () => void;
 
   // Actions - File
   newTree: () => void;

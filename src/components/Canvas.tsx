@@ -20,6 +20,9 @@ import { useAutoLayout } from '@/hooks/useAutoLayout';
 import type { DecisionNode, DecisionEdge, DecisionNodeData } from '@/types';
 import { NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
 
+// Unten bleibt Platz für die Übersichtskarte (150 px + Rand), damit sie nach „Einpassen“ keine Frage verdeckt.
+const FIT_OPTIONS = { padding: { top: 0.2, left: 0.2, right: 0.2, bottom: '180px' } } as const;
+
 const nodeTypes = { decision: DecisionNodeComponent };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const edgeTypes = { decision: DecisionEdgeComponent } as any;
@@ -58,7 +61,7 @@ export default function Canvas() {
       setNodes(layoutedNodes);
 
       requestAnimationFrame(() => {
-        fitView({ padding: 0.2, duration: 300 });
+        fitView({ ...FIT_OPTIONS, duration: 300 });
         isLayoutingRef.current = false;
       });
     }
@@ -95,7 +98,7 @@ export default function Canvas() {
   );
 
   return (
-    <div className="flex-1 h-full">
+    <div className="absolute inset-0">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -108,20 +111,21 @@ export default function Canvas() {
         defaultEdgeOptions={{ type: 'decision' }}
         onPaneClick={clearSelection}
         fitView
-        fitViewOptions={{ padding: 0.2 }}
+        fitViewOptions={FIT_OPTIONS}
         minZoom={0.1}
         maxZoom={2}
         proOptions={{ hideAttribution: true }}
-        className="bg-slate-925"
+        className="bg-neutral-925"
       >
         <Background
           variant={BackgroundVariant.Dots}
           gap={20}
           size={1}
-          color="#1e293b"
+          color="#262626"
         />
         <Controls
           showInteractive={false}
+          fitViewOptions={FIT_OPTIONS}
           position="bottom-left"
         />
         <MiniMap
@@ -142,7 +146,7 @@ export default function Canvas() {
             return NODE_COLORS[(data.colorIndex ?? 0) % NODE_COLOR_COUNT].hex;
           }}
           maskColor="rgba(0,0,0,0.5)"
-          style={{ backgroundColor: '#0f172a' }}
+          style={{ backgroundColor: '#171717' }}
           position="bottom-right"
         />
       </ReactFlow>
