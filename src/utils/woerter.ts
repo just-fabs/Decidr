@@ -23,7 +23,8 @@ export function gewichtName(weight: unknown): GewichtName | null {
 /** LB-34a: Text neben dem Schalter bei einem Wert außerhalb 1 bis 3; sonst `null`. */
 export function eigenerWertText(weight: unknown): string | null {
   if (gewichtName(weight) !== null) return null;
-  return `eigener Wert ${typeof weight === 'number' || typeof weight === 'string' ? weight : 'fehlt'}`;
+  const zahl = typeof weight === 'number' ? weight.toLocaleString('de-DE') : weight;
+  return `eigener Wert ${typeof weight === 'number' || typeof weight === 'string' ? zahl : 'fehlt'}`;
 }
 
 /** Kürzt auf `max` Zeichen mit „…“ (LB-27). */
@@ -100,6 +101,32 @@ export function frageAriaLabel(node: DecisionNode, edges: DecisionEdge[]): strin
 export function optionAriaLabel(edge: DecisionEdge): string {
   const w = berechneWertung(edge.data?.pros, edge.data?.cons);
   return `Option: ${optionName(edge)}, ${w.bewertet ? `Wertung ${formatWertung(w.gesamt)}` : 'noch nicht bewertet'}`;
+}
+
+/** Wort für Vorlese-Programme statt „node“ (LB-48, LB-83). */
+export const ROLLE_FRAGE = 'Frage';
+/** Wort für Vorlese-Programme statt „edge“ (LB-48, LB-83). */
+export const ROLLE_OPTION = 'Option';
+
+/**
+ * LB-83: Anzeige-Kopien der Fragen mit Namen und deutscher Rollenbeschreibung.
+ * Nur für React Flow; gespeichert wird weiter das Original ohne diese Felder.
+ */
+export function anzeigeNodes(nodes: DecisionNode[], edges: DecisionEdge[]): DecisionNode[] {
+  return nodes.map((n) => ({
+    ...n,
+    ariaLabel: frageAriaLabel(n, edges),
+    domAttributes: { 'aria-roledescription': ROLLE_FRAGE },
+  }));
+}
+
+/** LB-83: wie `anzeigeNodes`, für die Optionen. */
+export function anzeigeEdges(edges: DecisionEdge[]): DecisionEdge[] {
+  return edges.map((e) => ({
+    ...e,
+    ariaLabel: optionAriaLabel(e),
+    domAttributes: { 'aria-roledescription': ROLLE_OPTION },
+  }));
 }
 
 /** LB-50: Farbe der Frage und aller Fragen dahinter setzen; gibt neue `nodes` zurück. */

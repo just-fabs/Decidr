@@ -39,6 +39,11 @@ body {
 }
 
 /* React Flow overrides */
+/* R8-K5: Auswahlrahmen (Umschalt+Ziehen) grau statt Blau */
+.react-flow {
+  --xy-selection-background-color: rgba(212, 212, 212, 0.08);
+  --xy-selection-border: 1px dotted rgba(212, 212, 212, 0.8);
+}
 .react-flow__attribution {
   display: none !important;
 }

@@ -30,6 +30,20 @@ export default function SidePanel() {
 
   const bezug = node ? bezugFrage(node, edges) : edge ? bezugOption(edge, nodes) : null;
 
+  // LB-74: Esc schließt die Leiste; der Fokus geht zurück auf die Frage bzw. Option im Baum.
+  // Erst fokussieren, dann schließen: Die geschlossene Leiste ist `inert`, ein Fokus darin ginge verloren.
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !isOpen) return;
+    e.preventDefault();
+    const sel = node
+      ? `.react-flow__node[data-id="${CSS.escape(node.id)}"]`
+      : edge
+        ? `.react-flow__edge[data-id="${CSS.escape(edge.id)}"]`
+        : null;
+    if (sel) document.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
+    clearSelection();
+  };
+
   const handleDelete = () => {
     if (!node) return;
     if (window.confirm(loeschFrage(node, edges))) {
@@ -42,6 +56,7 @@ export default function SidePanel() {
       aria-labelledby={titelId}
       aria-hidden={!isOpen}
       inert={!isOpen}
+      onKeyDown={handleKeyDown}
       className={`
         absolute top-0 right-0 h-full z-40
         w-80 lg:w-96

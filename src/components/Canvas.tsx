@@ -18,8 +18,8 @@ import DecisionEdgeComponent from './DecisionEdge';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { useAutoLayout } from '@/hooks/useAutoLayout';
 import type { DecisionNode, DecisionEdge, DecisionNodeData } from '@/types';
-import { NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
-import { ARIA_LABELS, frageAriaLabel, optionAriaLabel } from '@/utils/woerter';
+import { farbeVon } from '@/types';
+import { ARIA_LABELS, anzeigeEdges, anzeigeNodes } from '@/utils/woerter';
 
 // Unten bleibt Platz für die Übersichtskarte (150 px + Rand), damit sie nach „Einpassen“ keine Frage verdeckt.
 const FIT_OPTIONS = { padding: { top: 0.2, left: 0.2, right: 0.2, bottom: '180px' } } as const;
@@ -99,14 +99,8 @@ export default function Canvas() {
   );
 
   // LB-83: Namen für Vorlese-Programme; nur für die Anzeige, nie gespeichert
-  const nodesMitName = useMemo(
-    () => nodes.map((n) => ({ ...n, ariaLabel: frageAriaLabel(n, edges) })),
-    [nodes, edges],
-  );
-  const edgesMitName = useMemo(
-    () => edges.map((e) => ({ ...e, ariaLabel: optionAriaLabel(e) })),
-    [edges],
-  );
+  const nodesMitName = useMemo(() => anzeigeNodes(nodes, edges), [nodes, edges]);
+  const edgesMitName = useMemo(() => anzeigeEdges(edges), [edges]);
 
   return (
     <div className="absolute inset-0">
@@ -145,7 +139,7 @@ export default function Canvas() {
         <MiniMap
           nodeColor={(node) => {
             const data = node.data as DecisionNodeData;
-            return NODE_COLORS[(data.colorIndex ?? 0) % NODE_COLOR_COUNT].feld;
+            return farbeVon(data.colorIndex).feld;
           }}
           maskColor="rgba(0,0,0,0.5)"
           style={{ backgroundColor: '#171717' }}

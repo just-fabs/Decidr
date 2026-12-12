@@ -69,6 +69,25 @@ export const NODE_COLORS = [
 
 export const NODE_COLOR_COUNT = NODE_COLORS.length;
 
+/**
+ * Zeile der Farbtabelle zu einem gespeicherten `colorIndex`. Alles außer einer ganzen Zahl
+ * von 0 bis 3 (negativ, Kommazahl, Text, fehlt, `NaN`) zeigt die Standardfarbe (Grau).
+ * Es wird nur angezeigt; der gespeicherte Wert bleibt, wie er ist (LB-92).
+ */
+export function farbeVon(colorIndex: unknown): (typeof NODE_COLORS)[number] {
+  return typeof colorIndex === 'number' &&
+    Number.isInteger(colorIndex) &&
+    colorIndex >= 0 &&
+    colorIndex < NODE_COLOR_COUNT
+    ? NODE_COLORS[colorIndex]
+    : NODE_COLORS[0];
+}
+
+/** Position von `farbeVon` in `NODE_COLORS` (für die Auswahl im Farbfeld). */
+export function farbIndexVon(colorIndex: unknown): number {
+  return NODE_COLORS.indexOf(farbeVon(colorIndex));
+}
+
 export interface DecisionEdgeData {
   label: string;
   reasoning: string;

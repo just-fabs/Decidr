@@ -3,6 +3,8 @@ import type { DecisionEdge, DecisionNode } from '@/types';
 import { NODE_COLORS } from '@/types';
 import {
   ARIA_LABELS,
+  anzeigeEdges,
+  anzeigeNodes,
   GEWICHT_STUFEN,
   bezugFrage,
   bezugOption,
@@ -62,7 +64,7 @@ describe('Gewicht leicht / mittel / stark (LB-34, LB-34a, LB-93)', () => {
   it('kennt andere Werte nicht: kein Feld gewählt, „eigener Wert“', () => {
     for (const w of [0, 4, 2.5, undefined, null, '2']) expect(gewichtName(w)).toBeNull();
     expect(eigenerWertText(4)).toBe('eigener Wert 4');
-    expect(eigenerWertText(2.5)).toBe('eigener Wert 2.5');
+    expect(eigenerWertText(2.5)).toBe('eigener Wert 2,5');
     expect(eigenerWertText(undefined)).toBe('eigener Wert fehlt');
     expect(eigenerWertText(2)).toBeNull();
   });
@@ -188,5 +190,27 @@ describe('Farben (LB-53, F1 = A)', () => {
   it('kein Blau, kein Lila in den Klassen', () => {
     const alles = JSON.stringify(NODE_COLORS);
     expect(alles).not.toMatch(/blue|indigo|violet|purple|sky|cyan/i);
+  });
+});
+
+describe('Anzeige-Kopien für React Flow (LB-48, LB-83)', () => {
+  const nodes = [node('a', 'Wo?'), node('b', '')];
+  const edges = [edge('e1', 'a', 'b', 'Tailnet')];
+
+  it('Fragen: deutscher Name und Rolle „Frage“, Original unverändert', () => {
+    const kopie = anzeigeNodes(nodes, edges);
+    expect(kopie[0].ariaLabel).toBe('Frage: Wo?, 1 Option');
+    expect(kopie[1].ariaLabel).toBe('Frage: Frage ohne Text, 0 Optionen');
+    for (const k of kopie) expect(k.domAttributes).toEqual({ 'aria-roledescription': 'Frage' });
+    expect(nodes[0]).not.toHaveProperty('ariaLabel');
+    expect(nodes[0]).not.toHaveProperty('domAttributes');
+  });
+
+  it('Optionen: deutscher Name und Rolle „Option“, Original unverändert', () => {
+    const kopie = anzeigeEdges(edges);
+    expect(kopie[0].ariaLabel).toBe('Option: Tailnet, noch nicht bewertet');
+    expect(kopie[0].domAttributes).toEqual({ 'aria-roledescription': 'Option' });
+    expect(edges[0]).not.toHaveProperty('ariaLabel');
+    expect(edges[0]).not.toHaveProperty('domAttributes');
   });
 });

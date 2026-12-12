@@ -246,7 +246,8 @@ describe('Leiste „Frage“ (LB-50, LB-69, LB-70, Löschen in Rot mit Browser-D
     s().selectNode(a);
     render(<SidePanel />);
     const knopf = knoepfe().find((b) => b.textContent === 'Frage löschen')!;
-    expect(knopf.className).toContain('rose');
+    expect(knopf.className).toContain('text-rose-300');
+    expect(knopf.className).toContain('border-rose-400/60');
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     klick(knopf);
     expect(confirm).toHaveBeenCalledWith('Frage „Welche Adresse?“ und alles dahinter löschen?');
@@ -284,3 +285,65 @@ describe('Kopfleiste (Wörter)', () => {
     expect(titel.getAttribute('aria-label')).toBe('Titel der Entscheidung');
   });
 });
+
+describe('Esc schließt die Leiste (LB-74)', () => {
+  const esc = (el: Element) => {
+    const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    act(() => {
+      el.dispatchEvent(e);
+    });
+    return e;
+  };
+
+  it('Fokus im Namensfeld einer Option: Esc schließt, Fokus liegt auf der Option im Baum', () => {
+    const { edgeId } = baum();
+    const weg = document.createElement('div');
+    weg.className = 'react-flow__edge';
+    weg.setAttribute('data-id', edgeId);
+    weg.tabIndex = 0;
+    document.body.appendChild(weg);
+    s().selectEdge(edgeId);
+    render(<SidePanel />);
+    const feld = host.querySelector<HTMLInputElement>('input')!;
+    act(() => feld.focus());
+    expect(document.activeElement).toBe(feld);
+    const e = esc(feld);
+    expect(e.defaultPrevented).toBe(true);
+    expect(s().selectedEdgeId).toBeNull();
+    expect(s().selectedNodeId).toBeNull();
+    expect(host.querySelector('aside')!.getAttribute('aria-hidden')).toBe('true');
+    expect(document.activeElement).toBe(weg);
+    weg.remove();
+  });
+
+  it('Leiste „Frage“: Esc schließt, Fokus liegt auf der Frage im Baum', () => {
+    const { a } = baum();
+    const knoten = document.createElement('div');
+    knoten.className = 'react-flow__node';
+    knoten.setAttribute('data-id', a);
+    knoten.tabIndex = 0;
+    document.body.appendChild(knoten);
+    s().selectNode(a);
+    render(<SidePanel />);
+    const feld = host.querySelector<HTMLTextAreaElement>('textarea')!;
+    act(() => feld.focus());
+    esc(feld);
+    expect(s().selectedNodeId).toBeNull();
+    expect(document.activeElement).toBe(knoten);
+    knoten.remove();
+  });
+
+  it('andere Tasten schließen nicht; bei geschlossener Leiste passiert nichts', () => {
+    const { edgeId } = baum();
+    s().selectEdge(edgeId);
+    render(<SidePanel />);
+    const feld = host.querySelector<HTMLInputElement>('input')!;
+    taste(feld, 'Enter');
+    taste(feld, 'a');
+    expect(s().selectedEdgeId).toBe(edgeId);
+    act(() => s().clearSelection());
+    const e = esc(host.querySelector('aside')!);
+    expect(e.defaultPrevented).toBe(false);
+  });
+});
+

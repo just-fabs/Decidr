@@ -1,7 +1,7 @@
 import { memo, useCallback, useState } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import { Plus, MessageSquare, HelpCircle } from 'lucide-react';
-import { type DecisionNodeData, NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
+import { type DecisionNodeData, farbeVon } from '@/types';
 import { FRAGE_OHNE } from '@/utils/auswertung';
 import { useDecisionStore } from '@/store/useDecisionStore';
 
@@ -17,7 +17,7 @@ function DecisionNodeComponent({ id, data, selected }: NodeProps<DecisionNodeTyp
   const isRoot = !edges.some((e) => e.target === id);
 
   // LB-52: Eine Frage zeigt genau ihre eigene Farbe (keine Streifen, keine Farbe der Folgefragen)
-  const colors = NODE_COLORS[(data.colorIndex ?? 0) % NODE_COLOR_COUNT];
+  const colors = farbeVon(data.colorIndex);
 
   const handleAddChild = useCallback(
     (e: React.MouseEvent) => {

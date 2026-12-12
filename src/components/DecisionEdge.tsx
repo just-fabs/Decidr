@@ -9,7 +9,7 @@ import { HelpCircle, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import type { DecisionEdgeData } from '@/types';
 import { NAME_OHNE, berechneWertung, markierterWegId, wirksameFrageId } from '@/utils/auswertung';
-import { NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
+import { farbeVon, farbIndexVon } from '@/types';
 
 type DecisionEdgeType = Edge<DecisionEdgeData, 'decision'>;
 
@@ -65,8 +65,8 @@ function DecisionEdgeComponent({
 
   // Target node color for edge styling
   const targetNode = nodes.find((n) => n.id === target);
-  const targetColorIndex = (targetNode?.data.colorIndex ?? 0) % NODE_COLOR_COUNT;
-  const targetColor = NODE_COLORS[targetColorIndex];
+  const targetColorIndex = farbIndexVon(targetNode?.data.colorIndex);
+  const targetColor = farbeVon(targetNode?.data.colorIndex);
 
   // Label offsets (drag position)
   const offsetX = data?.labelOffsetX ?? 0;

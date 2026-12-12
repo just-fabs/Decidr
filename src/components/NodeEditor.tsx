@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useDecisionStore } from '@/store/useDecisionStore';
-import { NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
+import { NODE_COLORS, farbIndexVon } from '@/types';
 import { faerbeMitFolgefragen } from '@/utils/woerter';
 
 export default function NodeEditor({ nodeId }: { nodeId: string }) {
@@ -13,7 +13,7 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
   if (!node) return null;
 
   const { question, remark } = node.data;
-  const colorIndex = (node.data.colorIndex ?? 0) % NODE_COLOR_COUNT;
+  const colorIndex = farbIndexVon(node.data.colorIndex);
 
   // LB-50: Ein Klick färbt die Frage und alle Fragen dahinter
   const faerbe = (index: number) => {
