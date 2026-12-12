@@ -15,6 +15,7 @@ import {
   gleicherStand,
   leererVerlauf,
   neueAnsicht,
+  ohnePlaetze,
   rueckgaengig as verlaufRueckgaengig,
   schliesse,
   schnappschuss,
@@ -182,6 +183,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
     optionAngelegtVon: null,
 
     verlauf: leererVerlauf(),
+    zieht: false,
     meldung: null,
     ansage: { text: '', nr: 0 },
     neuAnordnen: 0,
@@ -427,6 +429,12 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
 
     // LB-46 (F2 = A): „Neu“ fragt nicht, sondern beginnt sofort neu, ist ein Schritt und zeigt die Meldung mit „Rückgängig“
     neuBeginnen: () => {
+      // S3-1, R15-K5: Auf einem leeren neuen Baum ändert „Neu“ nichts: kein Schritt, keine Meldung
+      const jetzt = get();
+      if (jetzt.title === 'Neue Entscheidung' && jetzt.nodes.length === 1 && jetzt.edges.length === 0) {
+        const { question, remark, colorIndex } = jetzt.nodes[0].data;
+        if (question === '' && remark === '' && colorIndex === undefined) return;
+      }
       const ansichtWechselt = get().viewMode !== 'normal';
       const epoche = get().verlauf.epoche;
       const davor = stand();
@@ -485,6 +493,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
 
     // LB-38 bis LB-40: stellt den Stand vor dem neuesten Schritt her; ein offenes Feld gilt vorher als abgeschlossen
     rueckgaengig: () => {
+      if (get().zieht) return false; // R15-M1
       const umkehr = verlaufRueckgaengig(get().verlauf);
       if (!umkehr) return false;
       set({ verlauf: umkehr.verlauf });
@@ -494,6 +503,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
     },
 
     wiederholen: () => {
+      if (get().zieht) return false; // R15-M1
       const umkehr = verlaufWiederhole(get().verlauf);
       if (!umkehr) return false;
       set({ verlauf: umkehr.verlauf });
@@ -505,17 +515,23 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
     // Das Feld hat den Fokus verloren: die Eingabe ist ein abgeschlossener Schritt
     schliesseTextschritt: () => set((state) => ({ verlauf: schliesse(state.verlauf) })),
 
-    // LB-35: Ein Ziehen (Frage oder Beschriftung) ist ein Schritt, vom Drücken bis zum Loslassen
+    // LB-35: Ein Ziehen (Frage oder Beschriftung) ist ein Schritt, vom Drücken bis zum Loslassen.
+    // R15-M1: Solange gezogen wird, sind Rückgängig und Wiederholen gesperrt; ein offenes Textfeld ist vorher abgeschlossen.
     beginneZiehen: () => {
+      set((state) => ({ verlauf: schliesse(state.verlauf), zieht: true }));
       ziehDavor = stand();
     },
 
+    // „davor“ ist immer der Stand vom Beginn des Ziehens. Hat sich der Baum seitdem auf anderem Weg geändert
+    // (Eingabe, Löschen, …), wäre „Verschoben“ kein sauberer Schritt: er wird verworfen.
     beendeZiehen: () => {
       const davor = ziehDavor;
       ziehDavor = null;
+      set({ zieht: false });
       if (!davor) return;
       const danach = stand();
       if (gleicherStand(davor, danach)) return;
+      if (!gleicherStand(ohnePlaetze(davor), ohnePlaetze(danach))) return;
       set((state) => ({ verlauf: buche(state.verlauf, SCHRITT.verschoben, davor, danach), meldung: null }));
     },
 
@@ -523,7 +539,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
 
     leereVerlauf: () => {
       ziehDavor = null;
-      set({ verlauf: leererVerlauf(), meldung: null });
+      set({ verlauf: leererVerlauf(), meldung: null, zieht: false });
     },
 
     toFileSchema: () => {

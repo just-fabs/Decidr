@@ -27,13 +27,12 @@ export type Taste = 'rueckgaengig' | 'wiederholen' | 'loeschen' | null;
 /**
  * Was ein Tastendruck bedeutet (LB-32, LB-45):
  * Strg+Z bzw. ⌘Z = Rückgängig; Strg+Umschalt+Z, Strg+Y bzw. ⌘⇧Z = Wiederholen; Entf/Rücktaste = Löschen.
- * Während einer laufenden Texteingabe mit Eingabehilfe (`composing`, Tottasten, IME) gilt nichts (L3).
+ * Während einer laufenden Texteingabe mit Eingabehilfe (Tottasten, IME) gilt nichts (L3): Das sagt jedes Ereignis selbst.
  */
 export function tasteVon(
   e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'isComposing' | 'keyCode' | 'target'>,
-  composing = false,
 ): Taste {
-  if (composing || e.isComposing || e.keyCode === 229) return null;
+  if (e.isComposing || e.keyCode === 229) return null;
   const befehl = e.ctrlKey || e.metaKey;
   const key = (e.key ?? '').toLowerCase();
   if (befehl && !e.altKey) {

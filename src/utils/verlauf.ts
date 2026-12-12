@@ -78,6 +78,23 @@ export function schnappschuss(stand: { title: string; nodes: DecisionNode[]; edg
   };
 }
 
+/**
+ * Der Stand ohne Plätze: Lage der Fragen und Versatz der Beschriftungen. Zwei Stände, die sich nur darin unterscheiden,
+ * unterscheiden sich nur durch Ziehen (R15-M1).
+ */
+export function ohnePlaetze(s: Schnappschuss): Schnappschuss {
+  return {
+    title: s.title,
+    nodes: s.nodes.map((n) => ({ ...n, position: { x: 0, y: 0 } })),
+    edges: s.edges.map((e) => {
+      if (!e.data) return e;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { labelOffsetX, labelOffsetY, ...rest } = e.data;
+      return { ...e, data: rest as typeof e.data };
+    }),
+  };
+}
+
 export function gleicherStand(a: Schnappschuss, b: Schnappschuss): boolean {
   if (a === b) return true;
   return JSON.stringify(a) === JSON.stringify(b);

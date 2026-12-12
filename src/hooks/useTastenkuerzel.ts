@@ -7,23 +7,27 @@ import { tasteVon } from '@/utils/tasten';
  * Tastenkürzel der ganzen App (LB-32, LB-45):
  * Strg+Z / ⌘Z = Rückgängig, Strg+Umschalt+Z, Strg+Y / ⌘⇧Z = Wiederholen, überall, auch in Textfeldern (L3);
  * Entf und Rücktaste löschen die gewählte Frage bzw. Option auf demselben Weg wie die Löschknöpfe, nie in einem Textfeld.
- * Während einer laufenden Texteingabe mit Eingabehilfe (Tottasten, IME) fängt die App nichts ab.
+ * Während einer laufenden Texteingabe mit Eingabehilfe (Tottasten, IME) fängt die App nichts ab: Das entscheidet jedes
+ * Ereignis selbst (`isComposing`, `keyCode` 229), es gibt keinen Merker, der hängen bleiben kann (R15-K2).
+ * Während eines Ziehens sind Rückgängig und Wiederholen gesperrt (R15-M1); Entf löscht dann auch nichts.
  */
 export function useTastenkuerzel(): void {
   useEffect(() => {
-    let composing = false;
-    const start = () => {
-      composing = true;
-    };
-    const ende = () => {
-      composing = false;
-    };
-
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
-      const taste = tasteVon(e, composing);
+      const taste = tasteVon(e);
       if (!taste) return;
       const st = useDecisionStore.getState();
+
+      if (taste === 'rueckgaengig' || taste === 'wiederholen') {
+        // R15-M1: Das Ziehen läuft noch, der Stand ist nicht abgeschlossen. Die Taste gehört trotzdem der App (kein Browser-Zurück).
+        if (st.zieht) {
+          e.preventDefault();
+          return;
+        }
+      } else if (st.zieht) {
+        return;
+      }
 
       if (taste === 'rueckgaengig' || taste === 'wiederholen') {
         // Die App nimmt die Kürzel dem Browser ab, auch bei leerem Verlauf (dann geschieht nichts, LB-45)
@@ -46,13 +50,26 @@ export function useTastenkuerzel(): void {
       }
     };
 
-    document.addEventListener('compositionstart', start, true);
-    document.addEventListener('compositionend', ende, true);
+    // Sicherung: Endet ein Ziehen, ohne dass der Baum es meldet (Maus außerhalb losgelassen, Fenster verlassen,
+    // Frage währenddessen verschwunden), bliebe Rückgängig sonst gesperrt. React Flow meldet das Ende im selben
+    // Ereignis; erst danach (Zeitüberschreitung) räumen wir auf.
+    let aufraeumen: ReturnType<typeof setTimeout> | undefined;
+    const ziehenAbgebrochen = () => {
+      clearTimeout(aufraeumen);
+      aufraeumen = setTimeout(() => {
+        if (useDecisionStore.getState().zieht) useDecisionStore.getState().beendeZiehen();
+      }, 50);
+    };
+    const ereignisse = ['mouseup', 'pointerup', 'pointercancel', 'touchend', 'touchcancel'] as const;
+
     document.addEventListener('keydown', onKeyDown);
+    for (const name of ereignisse) window.addEventListener(name, ziehenAbgebrochen);
+    window.addEventListener('blur', ziehenAbgebrochen);
     return () => {
-      document.removeEventListener('compositionstart', start, true);
-      document.removeEventListener('compositionend', ende, true);
+      clearTimeout(aufraeumen);
       document.removeEventListener('keydown', onKeyDown);
+      for (const name of ereignisse) window.removeEventListener(name, ziehenAbgebrochen);
+      window.removeEventListener('blur', ziehenAbgebrochen);
     };
   }, []);
 }

@@ -153,6 +153,8 @@ export interface DecisionStore {
 
   // Rückgängig und Wiederholen (LB-35 bis LB-42): nur im Speicher, nie in Datei oder Auto-Save
   verlauf: Verlauf;
+  /** Ein Ziehen mit der Maus läuft (Frage oder Beschriftung): Rückgängig und Wiederholen sind gesperrt (R15-M1) */
+  zieht: boolean;
   /** Meldung unten nach dem Löschen und nach „Neu“ (LB-26 bis LB-31, LB-46); höchstens eine */
   meldung: Meldung | null;
   /** Text für den Statusbereich der Vorlese-Programme (LB-86); `nr` zählt hoch, damit auch gleiche Texte neu gelten */

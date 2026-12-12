@@ -283,7 +283,7 @@ describe('Eingabehilfe: Tottasten und IME (L3)', () => {
     expect(s().verlauf.zurueck).toHaveLength(1);
   });
 
-  it('zwischen compositionstart und compositionend wird nichts abgefangen, danach wieder', async () => {
+  it('zwischen compositionstart und compositionend (isComposing am Ereignis) wird nichts abgefangen, danach wieder', async () => {
     const { wurzel } = baum();
     s().selectNode(wurzel);
     zeige();
@@ -292,7 +292,7 @@ describe('Eingabehilfe: Tottasten und IME (L3)', () => {
     act(() => feld.focus());
     tippe(feld, 'Wo hosten? x');
     act(() => void feld.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true })));
-    expect(strgZ(feld).defaultPrevented).toBe(false);
+    expect(strgZ(feld, { isComposing: true }).defaultPrevented).toBe(false);
     expect(feld.value).toBe('Wo hosten? x');
     act(() => void feld.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })));
     expect(strgZ(feld).defaultPrevented).toBe(true);
@@ -303,7 +303,6 @@ describe('Eingabehilfe: Tottasten und IME (L3)', () => {
     const e = { key: 'Backspace', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, isComposing: true, keyCode: 229, target: document.body };
     expect(tasteVon(e)).toBeNull();
     expect(tasteVon({ ...e, isComposing: false, keyCode: 8 })).toBe('loeschen');
-    expect(tasteVon({ ...e, isComposing: false, keyCode: 8 }, true)).toBeNull();
   });
 
   it('tasteVon: Kürzel und Textfelder', () => {

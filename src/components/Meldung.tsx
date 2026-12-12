@@ -78,7 +78,6 @@ function MeldungKarte({ meldung }: { meldung: MeldungDaten }) {
       data-meldung={meldung.art}
       className="
         pointer-events-auto flex w-full max-w-[480px] items-center justify-between gap-3
-        md:w-[min(480px,calc(100%-408px))] md:min-w-[300px]
         rounded-lg border border-lb-rahmen bg-aw-gedrueckt py-2 pl-4 pr-2
         shadow-2xl shadow-black/60
       "
