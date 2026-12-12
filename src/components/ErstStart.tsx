@@ -10,7 +10,7 @@ export default function ErstStart() {
   const feldId = useId();
   const fehlerId = useId();
   const legeFrageAn = useDecisionStore((s) => s.legeFrageAn);
-  const loadTree = useDecisionStore((s) => s.loadTree);
+  const ladeDatei = useDecisionStore((s) => s.ladeDatei);
   const feld = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [fehler, setFehler] = useState(false);
@@ -30,7 +30,7 @@ export default function ErstStart() {
 
   const laden = async () => {
     const data = await loadFromFile();
-    if (data) loadTree(data);
+    if (data) ladeDatei(data);
   };
 
   return (

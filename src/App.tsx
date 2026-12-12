@@ -6,6 +6,8 @@ import Toolbar from '@/components/Toolbar';
 import SidePanel from '@/components/SidePanel';
 import { AuswertungInhalt, AuswertungLeiste, Reiterleiste } from '@/components/Auswertung';
 import { useIstHandy } from '@/hooks/useIstHandy';
+import { useTastenkuerzel } from '@/hooks/useTastenkuerzel';
+import Meldung, { Statusbereich } from '@/components/Meldung';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { autoSave, autoRestore } from '@/utils/localStorage';
 import { istErststart } from '@/utils/baum';
@@ -21,6 +23,8 @@ export default function App() {
   const passeReiterAn = useDecisionStore((s) => s.passeReiterAn);
   const bearbeitenOffen = useDecisionStore((s) => s.selectedNodeId !== null || s.selectedEdgeId !== null);
   const handy = useIstHandy();
+  // LB-45, LB-32: Strg+Z, Strg+Umschalt+Z, Strg+Y, Entf und Rücktaste in der ganzen App
+  useTastenkuerzel();
   // LB-62: Erststart, solange der Baum aus einer leeren Frage besteht; eine gewählte Frage bleibt im Baum,
   // damit er beim Leeren des Textes nicht unter dem Cursor verschwindet
   const erststart = useDecisionStore(
@@ -79,7 +83,18 @@ export default function App() {
             auswertungOffen && <AuswertungLeiste inert={bearbeitenOffen} />
           )}
           <SidePanel />
+          {/* LB-28, LB-75: Meldung unten, mittig über der Baumfläche; am Rechner schmaler um die Leiste, die über der Auswertung liegt.
+              Am Handy 16 px Rand und über den Zoom-Knöpfen. */}
+          <div
+            className={`pointer-events-none absolute inset-y-0 left-0 z-30 flex items-end justify-center px-4 pb-6 max-md:pb-[172px] ${
+              !handy && (auswertungOffen || bearbeitenOffen) ? 'right-0 md:right-80 lg:right-96' : 'right-0'
+            }`}
+          >
+            <Meldung />
+          </div>
         </div>
+        {/* LB-86: dauerhaft vorhanden, liest Meldungen und Rückgängig/Wiederholen vor */}
+        <Statusbereich />
       </div>
     </ReactFlowProvider>
   );

@@ -314,33 +314,31 @@ describe('Folgefrage auf Wunsch (LB-13 bis LB-16)', () => {
   });
 });
 
-describe('Löschen: Option und Frage getrennt, noch mit Browser-Dialog (LB-22, LB-23, LB-24)', () => {
-  it('„Option löschen“ in der Leiste einer Option: Dialog, dann weg samt Ziel und allem dahinter', () => {
+describe('Löschen: Option und Frage getrennt, ohne Dialog, mit Meldung (LB-22, LB-23, LB-24, LB-26 bis LB-28)', () => {
+  it('„Option löschen“ in der Leiste einer Option: sofort weg samt Ziel und allem dahinter, ohne Browser-Dialog', () => {
     const { wurzel, a } = baum();
     s().addOption(a.nodeId);
     s().selectEdge(a.edgeId);
     zeige();
     const aside = host.querySelector('aside')!;
     expect(knopf('Frage löschen', aside)).toBeUndefined();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirm = vi.spyOn(window, 'confirm');
     klick(knopf('Option löschen', aside)!);
-    expect(confirm).toHaveBeenCalledWith('Option „Tailnet“ und alles dahinter löschen?');
-    expect(s().edges).toHaveLength(3);
-    confirm.mockReturnValue(true);
-    klick(knopf('Option löschen', aside)!);
+    expect(confirm).not.toHaveBeenCalled();
     expect(s().edges.map((e) => e.data!.label)).toEqual(['Netlify']);
     expect(s().nodes.find((n) => n.id === a.nodeId)).toBeUndefined();
     expect(s().nodes.find((n) => n.id === wurzel)).toBeDefined();
     expect(s().selectedEdgeId).toBeNull();
+    // LB-27: Meldung mit dem Namen und der Zahl der Folgefragen
+    expect(host.querySelector('[data-meldung]')!.textContent).toContain('Option „Tailnet“ und 1 Folgefrage gelöscht.');
   });
 
-  it('Dialog einer Option mit Platzhalter nennt „alles dahinter“ nicht', () => {
+  it('Meldung einer Option mit Platzhalter nennt keine Folgefrage', () => {
     const { b } = baum();
     s().selectEdge(b.edgeId);
     zeige();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     klick(knopf('Option löschen', host.querySelector('aside')!)!);
-    expect(confirm).toHaveBeenCalledWith('Option „Netlify“ löschen?');
+    expect(host.querySelector('[data-meldung]')!.textContent).toContain('Option „Netlify“ gelöscht.');
   });
 
   it('„Frage löschen“: die Option davor bleibt und bekommt wieder „+ Folgefrage“', async () => {
@@ -349,7 +347,6 @@ describe('Löschen: Option und Frage getrennt, noch mit Browser-Dialog (LB-22, L
     s().selectNode(a.nodeId);
     zeige();
     const aside = host.querySelector('aside')!;
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     expect(s().edges).toHaveLength(3);
     klick(knopf('Frage löschen', aside)!);
     // die Option davor bleibt (a), die Option dahinter ist weg
@@ -359,6 +356,7 @@ describe('Löschen: Option und Frage getrennt, noch mit Browser-Dialog (LB-22, L
     await warte();
     expect(knoten(a.nodeId).querySelector('[data-platzhalter]')).not.toBeNull();
     expect(weg(a.edgeId)).not.toBeNull();
+    expect(host.querySelector('[data-meldung]')!.textContent).toContain('Frage „Welche Adresse?“ gelöscht.');
   });
 
   it('die Wurzel hat keinen Knopf „Frage löschen“, ein Platzhalter auch nicht', () => {
@@ -372,7 +370,7 @@ describe('Löschen: Option und Frage getrennt, noch mit Browser-Dialog (LB-22, L
   });
 });
 
-describe('Tastatur (LB-82, N-7) und Rücktaste (L5)', () => {
+describe('Tastatur (LB-82, N-7) und Entf/Rücktaste (L5, LB-32)', () => {
   it('Enter auf einer Frage öffnet die Leiste mit dem Cursor im ersten Feld', async () => {
     const { wurzel } = baum();
     zeige();
@@ -408,10 +406,9 @@ describe('Tastatur (LB-82, N-7) und Rücktaste (L5)', () => {
     expect(s().selectedNodeId).toBeNull();
   });
 
-  it('Rücktaste löscht nichts: weder die gewählte Option noch die gewählte Frage (L5, Schritt 3)', async () => {
+  it('React Flow löscht nicht selbst: Entf und Rücktaste nehmen nichts weg, wenn nichts gewählt ist (L5)', async () => {
     const { wurzel, a } = baum();
-    s().selectEdge(a.edgeId);
-    // React Flow löscht, was in seinem eigenen Zustand „selected“ ist
+    // React Flow löscht, was in seinem eigenen Zustand „selected“ ist; die App wählt aber nur über den Store
     s().setEdges(s().edges.map((e) => (e.id === a.edgeId ? { ...e, selected: true } : e)));
     s().setNodes(s().nodes.map((n) => (n.id === wurzel ? { ...n, selected: true } : n)));
     zeige();
@@ -424,6 +421,51 @@ describe('Tastatur (LB-82, N-7) und Rücktaste (L5)', () => {
     }
     await warte();
     expect(JSON.stringify([s().nodes.map((n) => n.id), s().edges.map((e) => e.id)])).toBe(vorher);
+  });
+
+  it('Entf und Rücktaste löschen die gewählte Option auf demselben Weg wie der Knopf (LB-32): mit Meldung und Schritt', async () => {
+    const { a } = baum();
+    s().leereVerlauf();
+    s().selectEdge(a.edgeId);
+    zeige();
+    await warte();
+    taste(document.body, 'Backspace');
+    await warte();
+    expect(s().edges.map((e) => e.data!.label)).toEqual(['Netlify']);
+    expect(host.querySelector('[data-meldung]')!.textContent).toContain('Option „Tailnet“ und 1 Folgefrage gelöscht.');
+    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual(['Option gelöscht']);
+    // LB-87: der Fokus liegt auf „Rückgängig“ in der Meldung
+    expect(document.activeElement?.textContent).toContain('Rückgängig');
+  });
+
+  it('Entf löscht die gewählte Frage; bei der Wurzel und bei „+ Folgefrage“ geschieht nichts (LB-24, LB-32)', async () => {
+    const { wurzel, a, b } = baum();
+    zeige();
+    await warte();
+    act(() => s().selectNode(wurzel));
+    taste(document.body, 'Delete');
+    act(() => s().selectNode(b.nodeId));
+    taste(document.body, 'Delete');
+    expect(s().nodes).toHaveLength(3);
+    act(() => s().selectNode(a.nodeId));
+    taste(document.body, 'Delete');
+    await warte();
+    // die Frage bleibt als Platzhalter, die Option davor bleibt
+    expect(s().nodes.find((n) => n.id === a.nodeId)!.data).toEqual({ question: '', remark: '' });
+    expect(s().edges).toHaveLength(2);
+    expect(host.querySelector('[data-meldung]')!.textContent).toContain('Frage „Welche Adresse?“ gelöscht.');
+  });
+
+  it('in einem Textfeld löschen Entf und Rücktaste nichts (LB-32)', async () => {
+    const { a } = baum();
+    s().selectEdge(a.edgeId);
+    zeige();
+    await warte();
+    const feld = host.querySelector<HTMLInputElement>('aside input')!;
+    for (const key of ['Backspace', 'Delete']) taste(feld, key);
+    await warte();
+    expect(s().edges).toHaveLength(2);
+    expect(host.querySelector('[data-meldung]')).toBeNull();
   });
 });
 

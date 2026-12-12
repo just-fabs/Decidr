@@ -3,7 +3,7 @@ import { X, Trash2 } from 'lucide-react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { useIstHandy } from '@/hooks/useIstHandy';
 import { istPlatzhalter, wurzelId } from '@/utils/baum';
-import { bezugFrage, bezugOption, loeschFrage, loeschOption } from '@/utils/woerter';
+import { bezugFrage, bezugOption } from '@/utils/woerter';
 import NodeEditor from './NodeEditor';
 import EdgeEditor from './EdgeEditor';
 
@@ -55,13 +55,10 @@ export default function SidePanel() {
     clearSelection();
   };
 
-  // Löschen: bleibt in Schritt 2 mit Browser-Dialog und in Rot (Meldung und Grau kommen in Schritt 3)
+  // LB-26: Löschen geschieht sofort, ohne Dialog; danach erscheint unten die Meldung mit „Rückgängig“ (LB-27, LB-28)
   const handleDelete = () => {
-    if (node && kannFrageLoeschen) {
-      if (window.confirm(loeschFrage(node, edges))) deleteQuestion(node.id);
-    } else if (edge) {
-      if (window.confirm(loeschOption(edge, nodes, edges))) deleteOption(edge.id);
-    }
+    if (node && kannFrageLoeschen) deleteQuestion(node.id);
+    else if (edge) deleteOption(edge.id);
   };
 
   const Huelle = handy ? 'section' : 'aside';
@@ -130,7 +127,7 @@ export default function SidePanel() {
         {selectedEdgeId && <EdgeEditor edgeId={selectedEdgeId} />}
       </div>
 
-      {/* Löschen (LB-22, LB-23, LB-25): volle Breite, 36 px, am Handy 44 px */}
+      {/* Löschen (LB-22, LB-23, LB-25): volle Breite, 36 px, am Handy 44 px; grau, kein Rot (Löschen ist rückgängig zu machen) */}
       {(kannFrageLoeschen || edge) && (
         <div className="px-4 py-3 border-t border-neutral-700/50">
           <button
@@ -139,8 +136,8 @@ export default function SidePanel() {
             className="
               aw-fokus flex items-center justify-center gap-2 w-full
               min-h-9 px-4 py-0 rounded-md text-sm font-semibold max-md:min-h-11
-              text-rose-300 bg-rose-500/10 border border-rose-400/60
-              hover:bg-rose-500/20 hover:text-rose-200
+              text-aw-text bg-transparent border border-lb-rahmen
+              hover:bg-aw-gedrueckt
             "
           >
             <Trash2 className="w-4 h-4" aria-hidden="true" />

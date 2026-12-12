@@ -3,14 +3,14 @@ import { Plus } from 'lucide-react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { NODE_COLORS, farbIndexVon } from '@/types';
 import { NEUE_FRAGE_ALT, istPlatzhalter } from '@/utils/baum';
-import { faerbeMitFolgefragen } from '@/utils/woerter';
 
 export default function NodeEditor({ nodeId }: { nodeId: string }) {
   const frageId = useId();
   const bemerkungId = useId();
   const node = useDecisionStore((s) => s.nodes.find((n) => n.id === nodeId));
   const updateNode = useDecisionStore((s) => s.updateNode);
-  const setNodes = useDecisionStore((s) => s.setNodes);
+  const faerbeNode = useDecisionStore((s) => s.faerbe);
+  const schliesseTextschritt = useDecisionStore((s) => s.schliesseTextschritt);
   const addOption = useDecisionStore((s) => s.addOption);
   const fokusErledigt = useDecisionStore((s) => s.fokusErledigt);
   const wartetAufFokus = useDecisionStore((s) => s.fokus?.id === nodeId && s.fokus.ziel === 'feld');
@@ -35,11 +35,8 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
   const question = platzhalter && node.data.question === NEUE_FRAGE_ALT ? '' : node.data.question;
   const colorIndex = farbIndexVon(node.data.colorIndex);
 
-  // LB-50: Ein Klick färbt die Frage und alle Fragen dahinter
-  const faerbe = (index: number) => {
-    const { nodes, edges } = useDecisionStore.getState();
-    setNodes(faerbeMitFolgefragen(nodes, edges, nodeId, index));
-  };
+  // LB-50, LB-35: Ein Klick färbt die Frage und alle Fragen dahinter; das ist ein Schritt
+  const faerbe = (index: number) => faerbeNode(nodeId, index);
 
   // LB-69: Frage, Bemerkung, Farbe
   return (
@@ -51,6 +48,7 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
           ref={frageRef}
           value={question}
           onChange={(e) => updateNode(nodeId, { question: e.target.value })}
+          onBlur={schliesseTextschritt}
           className="field-textarea"
           rows={2}
           placeholder="Wie lautet die Frage?"
@@ -63,6 +61,7 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
           id={bemerkungId}
           value={remark}
           onChange={(e) => updateNode(nodeId, { remark: e.target.value })}
+          onBlur={schliesseTextschritt}
           className="field-textarea"
           rows={3}
           placeholder="Was man dazu wissen sollte"
