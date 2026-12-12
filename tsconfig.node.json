@@ -22,5 +22,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "vite.config.single.ts"]
+  "include": ["vite.config.ts", "vite.config.base.ts", "vite.config.single.ts", "vite.licenses.ts"]
 }

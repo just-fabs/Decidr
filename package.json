@@ -11,7 +11,7 @@
     "test": "vitest run",
     "preview": "vite preview",
     "build:single": "tsc -b && vite build --config vite.config.single.ts",
-    "check:single": "node scripts/check-single.mjs"
+    "check:single": "node scripts/check-single.mjs && node scripts/check-single-selftest.mjs"
   },
   "dependencies": {
     "@dagrejs/dagre": "^2.0.4",
