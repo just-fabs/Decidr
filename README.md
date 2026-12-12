@@ -65,7 +65,7 @@ npm run build:single
 Das erzeugt genau eine Datei: `dist-single/decidr.html` (ca. 0,5 MB). Sie enthält die ganze App, braucht kein Netz und keinen Server: Datei weitergeben, am eigenen Rechner per Doppelklick im Browser öffnen. Der normale Bau (`npm run build`, `dist/`) bleibt unverändert.
 
 - In dieser Datei gilt die Ersatzschrift (`--font-sans` ohne Inter), es wird keine Schrift aus dem Netz geladen.
-- Bäume werden im Browser des jeweiligen Rechners gespeichert (Auto-Save im lokalen Speicher dieses Browsers, getrennt je Browser und je Dateiort). Wer einen Baum mitnehmen oder weitergeben will, nutzt „Speichern“ und erhält eine `.decidr.json`-Datei; mit „Laden“ lässt sie sich in jeder Decidr-Kopie wieder öffnen.
+- Bäume werden im Browser des jeweiligen Rechners gespeichert (Auto-Save im lokalen Speicher dieses Browsers, getrennt je Browser). Wer einen Baum mitnehmen oder weitergeben will, nutzt „Speichern“ und erhält eine `.decidr.json`-Datei; mit „Laden“ lässt sie sich in jeder Decidr-Kopie wieder öffnen.
 - `npm run check:single` prüft, dass die Datei nichts aus dem Netz und keine zweite Datei lädt (läuft auch in der CI).
 
 ## Tech Stack
