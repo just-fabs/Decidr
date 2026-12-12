@@ -3,9 +3,9 @@ import { Eye, EyeOff, Layers } from 'lucide-react';
 import type { ViewMode } from '@/types';
 
 const modes: { value: ViewMode; label: string; icon: React.ReactNode }[] = [
-  { value: 'simple', label: 'Simpel', icon: <EyeOff className="w-3.5 h-3.5" /> },
+  { value: 'simple', label: 'Kurz', icon: <EyeOff className="w-3.5 h-3.5" /> },
   { value: 'normal', label: 'Normal', icon: <Eye className="w-3.5 h-3.5" /> },
-  { value: 'detailed', label: 'Detail', icon: <Layers className="w-3.5 h-3.5" /> },
+  { value: 'detailed', label: 'Alles', icon: <Layers className="w-3.5 h-3.5" /> },
 ];
 
 export default function DetailSlider() {
@@ -13,7 +13,7 @@ export default function DetailSlider() {
   const setViewMode = useDecisionStore((s) => s.setViewMode);
 
   return (
-    <div className="flex items-center gap-1 bg-neutral-800 rounded-lg p-1 border border-neutral-700/50">
+    <div role="group" aria-label="Darstellung" className="flex items-center gap-1 bg-neutral-800 rounded-lg p-1 border border-neutral-700/50">
       {modes.map((mode) => (
         <button
           key={mode.value}

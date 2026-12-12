@@ -14,7 +14,7 @@ export async function saveToFile(data: DecisionFileSchema): Promise<void> {
         suggestedName: fileName,
         types: [
           {
-            description: 'Decidr Decision Tree',
+            description: 'Decidr-Entscheidung',
             accept: { 'application/json': ['.decidr.json', '.json'] },
           },
         ],
@@ -46,7 +46,7 @@ export async function loadFromFile(): Promise<DecisionFileSchema | null> {
       const [handle] = await (window as unknown as { showOpenFilePicker: (opts: unknown) => Promise<FileSystemFileHandle[]> }).showOpenFilePicker({
         types: [
           {
-            description: 'Decidr Decision Tree',
+            description: 'Decidr-Entscheidung',
             accept: { 'application/json': ['.decidr.json', '.json'] },
           },
         ],

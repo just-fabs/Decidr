@@ -230,7 +230,7 @@ describe('Leertexte (AW-29)', () => {
     expect(a.leertext).toBe('keine-option');
     expect(a.optionen).toEqual([]);
     expect(LEERTEXTE[a.leertext!]).toBe(
-      'Diese Frage hat noch keine Optionen. Leg im Baum mit dem runden Plus an der Frage eine an.',
+      'Diese Frage hat noch keine Optionen. Leg mit „+ Option hinzufügen“ an der Frage eine an.',
     );
   });
 

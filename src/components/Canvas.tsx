@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   ReactFlow,
   Controls,
@@ -18,7 +18,8 @@ import DecisionEdgeComponent from './DecisionEdge';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { useAutoLayout } from '@/hooks/useAutoLayout';
 import type { DecisionNode, DecisionEdge, DecisionNodeData } from '@/types';
-import { NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
+import { farbeVon } from '@/types';
+import { ARIA_LABELS, anzeigeEdges, anzeigeNodes } from '@/utils/woerter';
 
 // Unten bleibt Platz für die Übersichtskarte (150 px + Rand), damit sie nach „Einpassen“ keine Frage verdeckt.
 const FIT_OPTIONS = { padding: { top: 0.2, left: 0.2, right: 0.2, bottom: '180px' } } as const;
@@ -97,11 +98,18 @@ export default function Canvas() {
     [selectEdge]
   );
 
+  // LB-83: Namen für Vorlese-Programme; nur für die Anzeige, nie gespeichert
+  const nodesMitName = useMemo(() => anzeigeNodes(nodes, edges), [nodes, edges]);
+  const edgesMitName = useMemo(() => anzeigeEdges(edges), [edges]);
+
   return (
     <div className="absolute inset-0">
       <ReactFlow
-        nodes={nodes}
-        edges={edges}
+        nodes={nodesMitName}
+        edges={edgesMitName}
+        ariaLabelConfig={ARIA_LABELS}
+        // Verbinden per Ziehen ist nirgends angeschlossen (kein onConnect); die Anschlusspunkte sind nur Anker
+        nodesConnectable={false}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onNodeClick={onNodeClick}
@@ -131,19 +139,7 @@ export default function Canvas() {
         <MiniMap
           nodeColor={(node) => {
             const data = node.data as DecisionNodeData;
-            const state = useDecisionStore.getState();
-            // Check children's colors first (for stripe representation)
-            const childColorIndices = state.edges
-              .filter((e) => e.source === node.id)
-              .map((e) => {
-                const child = state.nodes.find((n) => n.id === e.target);
-                return ((child?.data.colorIndex ?? 0) % NODE_COLOR_COUNT);
-              })
-              .filter((ci) => ci !== 0);
-            if (childColorIndices.length > 0) {
-              return NODE_COLORS[childColorIndices[0]].hex;
-            }
-            return NODE_COLORS[(data.colorIndex ?? 0) % NODE_COLOR_COUNT].hex;
+            return farbeVon(data.colorIndex).feld;
           }}
           maskColor="rgba(0,0,0,0.5)"
           style={{ backgroundColor: '#171717' }}

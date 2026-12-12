@@ -1,73 +1,54 @@
+import { useId } from 'react';
 import { useDecisionStore } from '@/store/useDecisionStore';
-import { HelpCircle, MessageSquare, Palette } from 'lucide-react';
-import { NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
+import { NODE_COLORS, farbIndexVon } from '@/types';
+import { faerbeMitFolgefragen } from '@/utils/woerter';
 
 export default function NodeEditor({ nodeId }: { nodeId: string }) {
+  const frageId = useId();
+  const bemerkungId = useId();
   const node = useDecisionStore((s) => s.nodes.find((n) => n.id === nodeId));
   const updateNode = useDecisionStore((s) => s.updateNode);
+  const setNodes = useDecisionStore((s) => s.setNodes);
 
   if (!node) return null;
 
   const { question, remark } = node.data;
-  const colorIndex = (node.data.colorIndex ?? 0) % NODE_COLOR_COUNT;
+  const colorIndex = farbIndexVon(node.data.colorIndex);
 
+  // LB-50: Ein Klick färbt die Frage und alle Fragen dahinter
+  const faerbe = (index: number) => {
+    const { nodes, edges } = useDecisionStore.getState();
+    setNodes(faerbeMitFolgefragen(nodes, edges, nodeId, index));
+  };
+
+  // LB-69: Frage, Bemerkung, Farbe
   return (
     <div className="space-y-4">
-      {/* Color Picker */}
-      <ColorPicker
-        value={colorIndex}
-        onChange={(index) => updateNode(nodeId, { colorIndex: index })}
-      />
-
-      {/* Question */}
-      <FieldGroup
-        icon={<HelpCircle className="w-4 h-4 text-neutral-300" />}
-        label="Frage / Entscheidungspunkt"
-      >
+      <div className="space-y-1.5">
+        <label htmlFor={frageId} className="lb-feldname">Frage</label>
         <textarea
+          id={frageId}
           value={question}
           onChange={(e) => updateNode(nodeId, { question: e.target.value })}
           className="field-textarea"
           rows={2}
-          placeholder="Welche Frage steht hier im Raum?"
+          placeholder="Wie lautet die Frage?"
         />
-      </FieldGroup>
+      </div>
 
-      {/* Remark */}
-      <FieldGroup
-        icon={<MessageSquare className="w-4 h-4 text-neutral-400" />}
-        label="Bemerkung"
-      >
+      <div className="space-y-1.5">
+        <label htmlFor={bemerkungId} className="lb-feldname">Bemerkung</label>
         <textarea
+          id={bemerkungId}
           value={remark}
           onChange={(e) => updateNode(nodeId, { remark: e.target.value })}
           className="field-textarea"
           rows={3}
-          placeholder="Zusätzliche Bemerkungen oder Kontext..."
+          placeholder="Was man dazu wissen sollte"
         />
-      </FieldGroup>
-    </div>
-  );
-}
-
-function FieldGroup({
-  icon,
-  label,
-  children,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5 border-l-2 pl-3 border-l-neutral-600/50">
-      <div className="flex items-center gap-1.5">
-        {icon}
-        <label className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
-          {label}
-        </label>
       </div>
-      {children}
+
+      <ColorPicker value={colorIndex} onChange={faerbe} />
     </div>
   );
 }
@@ -79,28 +60,28 @@ function ColorPicker({
   value: number;
   onChange: (index: number) => void;
 }) {
+  const titelId = useId();
   return (
-    <div className="space-y-1.5 border-l-2 border-l-neutral-600/50 pl-3">
-      <div className="flex items-center gap-1.5">
-        <Palette className="w-4 h-4 text-neutral-400" />
-        <label className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
-          Farbe
-        </label>
-      </div>
-      <div className="flex items-center gap-2">
+    <div role="group" aria-labelledby={titelId} className="space-y-1.5">
+      <span id={titelId} className="lb-feldname">Farbe</span>
+      <p className="text-xs text-aw-grau">Gilt für diese Frage und alles dahinter.</p>
+      <div className="flex items-center gap-3 py-1">
         {NODE_COLORS.map((color, index) => (
           <button
             key={index}
+            type="button"
             onClick={() => onChange(index)}
+            aria-label={color.name}
+            aria-pressed={value === index}
+            title={color.name}
             className={`
-              w-7 h-7 rounded-full transition-all duration-200
+              aw-fokus h-7 w-7 rounded-full
               ${color.swatch}
               ${value === index
-                ? 'ring-2 ring-neutral-300 ring-offset-2 ring-offset-neutral-900 scale-110'
-                : 'hover:scale-110 opacity-70 hover:opacity-100'
+                ? 'ring-2 ring-aw-text ring-offset-2 ring-offset-aw-flaeche'
+                : 'hover:opacity-80'
               }
             `}
-            title={color.name}
           />
         ))}
       </div>

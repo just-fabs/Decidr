@@ -67,14 +67,14 @@ export interface Auswertung {
 
 export const LEERTEXTE: Record<Leertext, string> = {
   'keine-option':
-    'Diese Frage hat noch keine Optionen. Leg im Baum mit dem runden Plus an der Frage eine an.',
+    'Diese Frage hat noch keine Optionen. Leg mit „+ Option hinzufügen“ an der Frage eine an.',
   'eine-option': 'Noch nichts zu vergleichen. Diese Frage hat erst eine Option.',
   'zu-wenig-bewertet':
     'Noch nichts zu vergleichen. Gib mindestens zwei Optionen dieser Frage ein Argument.',
 };
 
 export const NAME_OHNE = 'Option ohne Namen';
-export const FRAGE_OHNE = 'Neue Frage';
+export const FRAGE_OHNE = 'Frage ohne Text';
 
 export function optionName(edge: DecisionEdge): string {
   const name = (edge.data?.label ?? '').trim();
