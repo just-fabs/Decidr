@@ -1,14 +1,15 @@
-import { memo, useCallback, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { memo, useCallback, useRef } from 'react';
 import {
   type EdgeProps,
   type Edge,
   useReactFlow,
 } from '@xyflow/react';
-import { HelpCircle, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { ThumbsUp, ThumbsDown } from 'lucide-react';
+import HinweisKnopf from './HinweisKnopf';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import type { DecisionEdgeData } from '@/types';
-import { NAME_OHNE, berechneWertung, markierterWegId, wirksameFrageId } from '@/utils/auswertung';
+import { NAME_OHNE, berechneWertung, markierterWegId, wirksameFrageId, zahlDe } from '@/utils/auswertung';
+import { istPlatzhalter } from '@/utils/baum';
 import { farbeVon, farbIndexVon } from '@/types';
 
 type DecisionEdgeType = Edge<DecisionEdgeData, 'decision'>;
@@ -59,14 +60,19 @@ function DecisionEdgeComponent({
       markierterWegId(wirksameFrageId(s.nodes, s.edges, s.auswertungFrageId), s.edges) === id,
   );
 
-  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
   const isDraggingRef = useRef(false);
   const dragStartRef = useRef({ x: 0, y: 0, ox: 0, oy: 0 });
 
   // Target node color for edge styling
+  // LB-52: Ein Weg zu einem Platzhalter ist grau, sonst zeigt er die Farbe seiner Zielfrage
   const targetNode = nodes.find((n) => n.id === target);
-  const targetColorIndex = farbIndexVon(targetNode?.data.colorIndex);
-  const targetColor = farbeVon(targetNode?.data.colorIndex);
+  const zielIstPlatzhalter = useDecisionStore((s) => {
+    const z = s.nodes.find((n) => n.id === target);
+    return z ? istPlatzhalter(z, s.nodes, s.edges) : false;
+  });
+  const zielFarbe = zielIstPlatzhalter ? undefined : targetNode?.data.colorIndex;
+  const targetColorIndex = farbIndexVon(zielFarbe);
+  const targetColor = farbeVon(zielFarbe);
 
   // Label offsets (drag position)
   const offsetX = data?.labelOffsetX ?? 0;
@@ -164,16 +170,6 @@ function DecisionEdgeComponent({
     [id, offsetX, offsetY, getViewport, updateEdge, selectEdge]
   );
 
-  // --- Tooltip handlers (portal-based for reliable SVG rendering) ---
-  const handleTooltipEnter = useCallback((e: React.MouseEvent) => {
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    setTooltipPos({ x: rect.left + rect.width / 2, y: rect.top });
-  }, []);
-
-  const handleTooltipLeave = useCallback(() => {
-    setTooltipPos(null);
-  }, []);
-
   // Click on the edge path itself
   const handlePathClick = useCallback(
     (e: React.MouseEvent) => {
@@ -222,6 +218,7 @@ function DecisionEdgeComponent({
             {/* Simple + Normal: compact pill */}
             {viewMode !== 'detailed' && (
               <span
+                data-optionlabel="true"
                 className={`text-xs font-medium px-2.5 py-1 rounded-full transition-colors duration-200 inline-flex items-center gap-1.5 whitespace-nowrap ${labelBgClasses}`}
               >
                 {markiert && <VorneMarke />}
@@ -237,37 +234,21 @@ function DecisionEdgeComponent({
                     }`}
                   >
                     {totalScore > 0 ? '+' : ''}
-                    {totalScore}
+                    {zahlDe(totalScore)}
                   </span>
                 )}
-                {reasoning && (
-                  <span
-                    className="shrink-0"
-                    onMouseEnter={handleTooltipEnter}
-                    onMouseLeave={handleTooltipLeave}
-                  >
-                    <HelpCircle className="w-3 h-3 opacity-60 cursor-help" />
-                  </span>
-                )}
+                {reasoning.trim() && <HinweisKnopf name="Begründung anzeigen" text={reasoning} />}
               </span>
             )}
 
             {/* Detailed: expanded card with pro/contra */}
             {viewMode === 'detailed' && (
-              <div className={`rounded-lg px-3 py-2 w-full text-xs ${labelBgClasses}`}>
+              <div data-optionlabel="true" className={`rounded-lg px-3 py-2 w-full text-xs ${labelBgClasses}`}>
                 {/* Header with label + tooltip */}
                 <div className="flex items-center gap-1.5 font-medium">
                   {markiert && <VorneMarke />}
                   <span className={`truncate ${namenlos ? 'italic text-aw-grau' : ''}`}>{label}</span>
-                  {reasoning && (
-                    <span
-                      className="shrink-0"
-                      onMouseEnter={handleTooltipEnter}
-                      onMouseLeave={handleTooltipLeave}
-                    >
-                      <HelpCircle className="w-3 h-3 opacity-60 cursor-help" />
-                    </span>
-                  )}
+                  {reasoning.trim() && <HinweisKnopf name="Begründung anzeigen" text={reasoning} />}
                 </div>
 
                 {/* Pro items */}
@@ -277,11 +258,11 @@ function DecisionEdgeComponent({
                       <div key={item.id} className="flex items-center gap-1.5 text-neutral-300">
                         <ThumbsUp className="w-3 h-3 shrink-0" />
                         <span className="text-neutral-300 flex-1 truncate">{item.text}</span>
-                        <span className="font-semibold shrink-0">+{item.weight}</span>
+                        <span className="font-semibold shrink-0">+{zahlDe(item.weight)}</span>
                       </div>
                     ))}
                     <div className="text-right text-neutral-300 font-medium">
-                      dafür {proSum}
+                      dafür {zahlDe(proSum)}
                     </div>
                   </div>
                 )}
@@ -293,11 +274,11 @@ function DecisionEdgeComponent({
                       <div key={item.id} className="flex items-center gap-1.5 text-neutral-300">
                         <ThumbsDown className="w-3 h-3 shrink-0" />
                         <span className="text-neutral-300 flex-1 truncate">{item.text}</span>
-                        <span className="font-semibold shrink-0">-{item.weight}</span>
+                        <span className="font-semibold shrink-0">-{zahlDe(item.weight)}</span>
                       </div>
                     ))}
                     <div className="text-right text-neutral-300 font-medium">
-                      dagegen {conSum}
+                      dagegen {zahlDe(conSum)}
                     </div>
                   </div>
                 )}
@@ -316,7 +297,7 @@ function DecisionEdgeComponent({
                       }`}
                     >
                       {totalScore > 0 ? '+' : ''}
-                      {totalScore}
+                      {zahlDe(totalScore)}
                     </span>
                   </div>
                 )}
@@ -326,30 +307,6 @@ function DecisionEdgeComponent({
         </foreignObject>
       }
 
-      {/* Tooltip via portal (renders outside SVG for reliable display) */}
-      {tooltipPos &&
-        reasoning &&
-        createPortal(
-          <div
-            style={{
-              position: 'fixed',
-              left: tooltipPos.x,
-              top: tooltipPos.y - 8,
-              transform: 'translate(-50%, -100%)',
-              zIndex: 99999,
-              pointerEvents: 'none',
-            }}
-            className="px-3 py-2 rounded-lg bg-neutral-700 border border-neutral-600 text-xs text-neutral-200 shadow-xl min-w-[150px] max-w-[250px] whitespace-pre-wrap break-words"
-          >
-            {reasoning}
-            <div
-              className="absolute top-full left-1/2 -translate-x-1/2 -mt-px
-                w-0 h-0 border-l-[6px] border-r-[6px] border-t-[6px]
-                border-l-transparent border-r-transparent border-t-neutral-700"
-            />
-          </div>,
-          document.body,
-        )}
     </>
   );
 }

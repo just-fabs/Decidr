@@ -254,7 +254,10 @@ describe('Leiste „Frage“ (LB-50, LB-69, LB-70, Löschen in Rot mit Browser-D
     expect(s().nodes).toHaveLength(3);
     confirm.mockReturnValue(true);
     klick(knopf);
-    expect(s().nodes).toHaveLength(1);
+    // LB-23: Die Frage bleibt als Platzhalter, ihre Optionen und alles dahinter sind weg
+    expect(s().nodes).toHaveLength(2);
+    expect(s().edges).toHaveLength(1);
+    expect(s().nodes.find((n) => n.id === a)!.data).toEqual({ question: '', remark: '' });
   });
 
   it('geschlossen: inert und aria-hidden, damit nichts darin fokussierbar ist', () => {
@@ -338,7 +341,7 @@ describe('Esc schließt die Leiste (LB-74)', () => {
     s().selectEdge(edgeId);
     render(<SidePanel />);
     const feld = host.querySelector<HTMLInputElement>('input')!;
-    taste(feld, 'Enter');
+    taste(feld, 'Tab');
     taste(feld, 'a');
     expect(s().selectedEdgeId).toBe(edgeId);
     act(() => s().clearSelection());

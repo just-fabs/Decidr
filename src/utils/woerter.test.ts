@@ -194,13 +194,15 @@ describe('Farben (LB-53, F1 = A)', () => {
 });
 
 describe('Anzeige-Kopien für React Flow (LB-48, LB-83)', () => {
-  const nodes = [node('a', 'Wo?'), node('b', '')];
-  const edges = [edge('e1', 'a', 'b', 'Tailnet')];
+  const nodes = [node('a', 'Wo?'), node('b', ''), node('c', '')];
+  const edges = [edge('e1', 'a', 'b', 'Tailnet'), edge('e2', 'b', 'c', 'Weiter')];
 
   it('Fragen: deutscher Name und Rolle „Frage“, Original unverändert', () => {
     const kopie = anzeigeNodes(nodes, edges);
     expect(kopie[0].ariaLabel).toBe('Frage: Wo?, 1 Option');
-    expect(kopie[1].ariaLabel).toBe('Frage: Frage ohne Text, 0 Optionen');
+    expect(kopie[1].ariaLabel).toBe('Frage: Frage ohne Text, 1 Option');
+    // LB-83: Platzhalter „Folgefrage nach {Name} anlegen“
+    expect(kopie[2].ariaLabel).toBe('Folgefrage nach Weiter anlegen');
     for (const k of kopie) expect(k.domAttributes).toEqual({ 'aria-roledescription': 'Frage' });
     expect(nodes[0]).not.toHaveProperty('ariaLabel');
     expect(nodes[0]).not.toHaveProperty('domAttributes');

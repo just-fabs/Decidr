@@ -6,12 +6,18 @@ import type {
   ProConItem,
 } from '@/types';
 import { startFrageId } from '@/utils/auswertung';
+import { folgefragenIds, istPlatzhalter, wurzelId } from '@/utils/baum';
 
 function createId(): string {
   return `node_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-function createDefaultNode(id: string, question: string = 'Neue Frage'): DecisionNode {
+// LB-66: Neue Fragen und neue Bäume beginnen leer; „Neue Frage“ gibt es nur noch in alten Dateien
+function createEdgeId(): string {
+  return `edge_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function createDefaultNode(id: string, question: string = ''): DecisionNode {
   return {
     id,
     type: 'decision',
@@ -42,19 +48,10 @@ function migrateEdges(edges: DecisionEdge[]): DecisionEdge[] {
   }));
 }
 
-function getDescendantIds(nodeId: string, edges: DecisionEdge[]): string[] {
-  const children = edges.filter((e) => e.source === nodeId).map((e) => e.target);
-  const descendants: string[] = [...children];
-  for (const childId of children) {
-    descendants.push(...getDescendantIds(childId, edges));
-  }
-  return descendants;
-}
-
 const initialRootId = createId();
 
 const initialNodes: DecisionNode[] = [
-  createDefaultNode(initialRootId, 'Was ist die grundlegende Frage?'),
+  createDefaultNode(initialRootId),
 ];
 
 const initialEdges: DecisionEdge[] = [];
@@ -72,6 +69,11 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
   auswertungFrageId: null,
   reiter: 'baum',
 
+  fokus: null,
+  einpassen: 0,
+  zeigeOption: null,
+  optionAngelegtVon: null,
+
   setTitle: (title) => set({ title }),
 
   setViewMode: (viewMode) => set({ viewMode }),
@@ -87,7 +89,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
     }
 
     const newEdge: DecisionEdge = {
-      id: `edge_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+      id: createEdgeId(),
       source: parentNodeId,
       target: newId,
       type: 'decision',
@@ -117,22 +119,69 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
     }));
   },
 
-  deleteNode: (id) => {
-    const state = get();
-    const descendantIds = getDescendantIds(id, state.edges);
-    const idsToRemove = new Set([id, ...descendantIds]);
+  // LB-3, LB-4, LB-6: genau eine Option mit leerem Namen, Ziel ist ein neuer Platzhalter.
+  // Danach ist die neue Option gewählt, ihr Name bekommt den Fokus. Ist die Auswertung offen,
+  // wird die Frage zur ausgewerteten (LB-9).
+  addOption: (frageId) => {
+    const newId = createId();
+    const edgeId = createEdgeId();
+    const newEdge: DecisionEdge = {
+      id: edgeId,
+      source: frageId,
+      target: newId,
+      type: 'decision',
+      data: { label: '', reasoning: '', pros: [], cons: [] },
+    };
+    set((state) => ({
+      nodes: [...state.nodes, createDefaultNode(newId)],
+      edges: [...state.edges, newEdge],
+      selectedEdgeId: edgeId,
+      selectedNodeId: null,
+      auswertungFrageId: state.auswertungOffen ? frageId : state.auswertungFrageId,
+      fokus: { id: edgeId, ziel: 'feld' },
+      zeigeOption: edgeId,
+      optionAngelegtVon: { edgeId, frageId },
+    }));
+    return { edgeId, nodeId: newId };
+  },
 
+  // LB-22: Option, ihr Ziel und alles dahinter
+  deleteOption: (edgeId) => {
+    const state = get();
+    const edge = state.edges.find((e) => e.id === edgeId);
+    if (!edge) return;
+    const weg = new Set<string>([edge.target, ...folgefragenIds(edge.target, state.edges)]);
     set({
-      nodes: state.nodes.filter((n) => !idsToRemove.has(n.id)),
-      edges: state.edges.filter(
-        (e) => !idsToRemove.has(e.source) && !idsToRemove.has(e.target)
-      ),
-      selectedNodeId: state.selectedNodeId && idsToRemove.has(state.selectedNodeId)
-        ? null
-        : state.selectedNodeId,
+      nodes: state.nodes.filter((n) => !weg.has(n.id)),
+      edges: state.edges.filter((e) => e.id !== edgeId && !weg.has(e.source) && !weg.has(e.target)),
+      selectedNodeId: state.selectedNodeId && weg.has(state.selectedNodeId) ? null : state.selectedNodeId,
       selectedEdgeId: null,
       auswertungFrageId:
-        state.auswertungFrageId && idsToRemove.has(state.auswertungFrageId)
+        state.auswertungFrageId && weg.has(state.auswertungFrageId) ? null : state.auswertungFrageId,
+    });
+  },
+
+  // LB-23, LB-24: Frage und alles dahinter. Die Option davor bleibt und bekommt wieder einen Platzhalter:
+  // derselbe Knoten mit leerem Text und leerer Bemerkung, ohne Farbe. Die Wurzel lässt sich so nicht löschen.
+  deleteQuestion: (nodeId) => {
+    const state = get();
+    if (nodeId === wurzelId(state.nodes, state.edges)) return;
+    if (!state.nodes.some((n) => n.id === nodeId)) return;
+    const dahinter = new Set<string>(folgefragenIds(nodeId, state.edges));
+    set({
+      nodes: state.nodes
+        .filter((n) => !dahinter.has(n.id))
+        .map((n) => {
+          if (n.id !== nodeId) return n;
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { colorIndex, ...rest } = n.data;
+          return { ...n, data: { ...rest, question: '', remark: '' } };
+        }),
+      edges: state.edges.filter((e) => e.source !== nodeId && !dahinter.has(e.source) && !dahinter.has(e.target)),
+      selectedNodeId: null,
+      selectedEdgeId: null,
+      auswertungFrageId:
+        state.auswertungFrageId && (dahinter.has(state.auswertungFrageId) || state.auswertungFrageId === nodeId)
           ? null
           : state.auswertungFrageId,
     });
@@ -154,12 +203,18 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
 
   // AW-10: Solange die Auswertung offen ist, wertet ein Klick auf eine Frage diese aus,
   // ein Klick auf einen Weg die Frage, von der er ausgeht.
+  // LB-21: Ein Klick auf „+ Folgefrage“ ändert die ausgewertete Frage nicht (ein Platzhalter ist noch keine Frage).
   selectNode: (id) =>
-    set((state) => ({
-      selectedNodeId: id,
-      selectedEdgeId: null,
-      auswertungFrageId: state.auswertungOffen && id ? id : state.auswertungFrageId,
-    })),
+    set((state) => {
+      const node = id ? state.nodes.find((n) => n.id === id) : undefined;
+      const platzhalter = !!node && istPlatzhalter(node, state.nodes, state.edges);
+      return {
+        selectedNodeId: id,
+        selectedEdgeId: null,
+        auswertungFrageId:
+          state.auswertungOffen && id && !platzhalter ? id : state.auswertungFrageId,
+      };
+    }),
 
   selectEdge: (id) =>
     set((state) => {
@@ -197,7 +252,8 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
   // AW-45: Sobald „Auswertung“ einmal gewählt wurde, gilt die Auswertung als offen.
   waehleReiter: (reiter) => {
     if (reiter === 'auswertung' && !get().auswertungOffen) get().oeffneAuswertung();
-    else set({ reiter });
+    // LB-78: Das Blatt gibt es nur im Reiter „Baum“; wer zur Auswertung wechselt, schließt es
+    else set(reiter === 'auswertung' ? { reiter, selectedNodeId: null, selectedEdgeId: null } : { reiter });
   },
 
   passeReiterAn: () =>
@@ -207,12 +263,16 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
     const rootId = createId();
     set({
       title: 'Neue Entscheidung',
-      nodes: [createDefaultNode(rootId, 'Was ist die grundlegende Frage?')],
+      nodes: [createDefaultNode(rootId)],
       edges: [],
       selectedNodeId: null,
       selectedEdgeId: null,
       auswertungFrageId: null,
       viewMode: 'normal',
+      einpassen: get().einpassen + 1,
+      fokus: null,
+      zeigeOption: null,
+      optionAngelegtVon: null,
     });
   },
 
@@ -224,8 +284,32 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
       selectedNodeId: null,
       selectedEdgeId: null,
       auswertungFrageId: null,
+      einpassen: get().einpassen + 1,
+      fokus: null,
+      zeigeOption: null,
+      optionAngelegtVon: null,
     });
   },
+
+  // LB-64: Der Text wird zur Wurzelfrage; lautet der Titel noch „Neue Entscheidung“, wird er durch den
+  // Fragetext ersetzt. Danach liegt der Fokus auf „+ Option hinzufügen“ der Wurzel, der Baum wird eingepasst (L4).
+  legeFrageAn: (text) => {
+    const frage = text.trim();
+    const state = get();
+    const rootId = wurzelId(state.nodes, state.edges);
+    if (frage === '' || !rootId) return false;
+    set({
+      nodes: state.nodes.map((n) => (n.id === rootId ? { ...n, data: { ...n.data, question: frage } } : n)),
+      title: state.title.trim() === 'Neue Entscheidung' ? frage : state.title,
+      fokus: { id: rootId, ziel: 'optionKnopf' },
+      einpassen: state.einpassen + 1,
+    });
+    return true;
+  },
+
+  fordereFokus: (id, ziel = 'feld') => set({ fokus: { id, ziel } }),
+  fokusErledigt: () => set({ fokus: null }),
+  sichtErledigt: () => set({ zeigeOption: null }),
 
   toFileSchema: () => {
     const state = get();

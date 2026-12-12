@@ -141,3 +141,32 @@ body {
   font-weight: 600;
   color: #b4b4b4;
 }
+
+/* H (LB-55, LB-57a): Am Handy sind Felder 44 px hoch (15 px Schrift) und die Zoom-Knöpfe von React Flow 44 × 44 px */
+@media (max-width: 767px) {
+  .field-input,
+  .field-textarea {
+    font-size: 15px;
+  }
+  .field-input {
+    min-height: 44px;
+  }
+  .react-flow__controls button {
+    width: 44px;
+    height: 44px;
+  }
+  .react-flow__controls button svg {
+    width: 18px;
+    height: 18px;
+    max-width: 18px;
+    max-height: 18px;
+  }
+}
+
+/* LB-55a: Bei kleinem Zoom lässt sich „+ Option hinzufügen“ in der Karte mit dem Finger nicht antippen; der Tipp gilt der Karte.
+   Der Knopf im Blatt tut dasselbe und ist immer 44 px hoch. Mit der Maus und per Tastatur bleibt der Knopf bedienbar. */
+@media (pointer: coarse) {
+  [data-zoom-klein='true'] .lb-optionknopf {
+    pointer-events: none;
+  }
+}

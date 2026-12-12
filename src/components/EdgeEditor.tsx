@@ -1,7 +1,9 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import type { ProConItem } from '@/types';
+import { istPlatzhalter } from '@/utils/baum';
+import { frageText } from '@/utils/auswertung';
 import { OHNE_ARGUMENTE, wertungZeile } from '@/utils/woerter';
 import GewichtSchalter from './GewichtSchalter';
 
@@ -15,6 +17,29 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
   const begruendungId = useId();
   const edge = useDecisionStore((s) => s.edges.find((e) => e.id === edgeId));
   const updateEdge = useDecisionStore((s) => s.updateEdge);
+  const selectNode = useDecisionStore((s) => s.selectNode);
+  const fordereFokus = useDecisionStore((s) => s.fordereFokus);
+  const clearSelection = useDecisionStore((s) => s.clearSelection);
+  const fokusErledigt = useDecisionStore((s) => s.fokusErledigt);
+  const wartetAufFokus = useDecisionStore((s) => s.fokus?.id === edgeId && s.fokus.ziel === 'feld');
+  const ziel = useDecisionStore((s) => {
+    const e = s.edges.find((x) => x.id === edgeId);
+    return e ? s.nodes.find((n) => n.id === e.target) : undefined;
+  });
+  const zielIstPlatzhalter = useDecisionStore((s) => {
+    const e = s.edges.find((x) => x.id === edgeId);
+    const z = e ? s.nodes.find((n) => n.id === e.target) : undefined;
+    return z ? istPlatzhalter(z, s.nodes, s.edges) : false;
+  });
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  // LB-4, LB-82: Der Cursor steht im Feld „Name der Option“
+  useEffect(() => {
+    if (!wartetAufFokus) return;
+    nameRef.current?.focus({ preventScroll: true });
+    fokusErledigt();
+  }, [wartetAufFokus, fokusErledigt]);
+
   // LB-72: Ein neues Argument bekommt sofort den Fokus im Textfeld
   const [neuesArgumentId, setNeuesArgumentId] = useState<string | null>(null);
 
@@ -47,9 +72,17 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
         <label htmlFor={nameId} className="lb-feldname">Name der Option</label>
         <input
           id={nameId}
+          ref={nameRef}
           type="text"
           value={label}
           onChange={(e) => updateEdge(edgeId, { label: e.target.value })}
+          // LB-7: Enter schließt die Leiste und setzt den Fokus auf „+ Option hinzufügen“ derselben Frage
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            fordereFokus(edge.source, 'optionKnopf');
+            clearSelection();
+          }}
           className="field-input"
           placeholder="Wie heißt die Option?"
         />
@@ -88,6 +121,34 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
         onUpdate={(id, u) => updateItem('cons', id, u)}
         onRemove={(id) => removeItem('cons', id)}
       />
+
+      {/* LB-16: Folgefrage */}
+      {ziel && (
+        <div className="space-y-1.5">
+          <span className="lb-feldname">Folgefrage</span>
+          {zielIstPlatzhalter ? (
+            <button
+              type="button"
+              onClick={() => {
+                selectNode(ziel.id);
+                fordereFokus(ziel.id);
+              }}
+              className="aw-fokus flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-lb-rahmen px-3 text-[13px] font-semibold text-aw-text hover:bg-aw-gedrueckt max-md:min-h-11"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Folgefrage
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => selectNode(ziel.id)}
+              className="aw-fokus flex min-h-9 w-full items-center rounded-md border border-lb-rahmen bg-aw-feld px-3 py-2 text-left text-[13px] font-semibold text-aw-text hover:bg-aw-gedrueckt max-md:min-h-11"
+            >
+              <span className="break-words">Zur Folgefrage: {frageText(ziel)}</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* LB-34c: ersetzt „Summe: …“ und „Gesamtwertigkeit“ */}
       {zeile ? (
@@ -175,17 +236,19 @@ function ArgumentRow({
         aria-label={platzhalter}
         autoFocus={fokus}
       />
-      <GewichtSchalter
-        weight={item.weight}
-        argumentText={item.text}
-        onChange={(weight) => onUpdate({ weight })}
-      />
+      <div className="w-full max-md:order-3 md:w-auto">
+        <GewichtSchalter
+          weight={item.weight}
+          argumentText={item.text}
+          onChange={(weight) => onUpdate({ weight })}
+        />
+      </div>
       <button
         type="button"
         onClick={onRemove}
         aria-label={entfernen}
         title={entfernen}
-        className="aw-fokus flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-aw-grau hover:bg-aw-gedrueckt hover:text-aw-text md:h-8 md:w-8"
+        className="aw-fokus flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-aw-grau hover:bg-aw-gedrueckt hover:text-aw-text max-md:order-2 md:h-8 md:w-8"
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>

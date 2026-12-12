@@ -9,6 +9,7 @@ import {
   fragenListe,
   frageText,
   wirksameFrageId,
+  zahlDe,
   type Option,
 } from '@/utils/auswertung';
 
@@ -270,8 +271,8 @@ function OptionZeile({ option: o }: { option: Option }) {
             <div className="absolute left-1/2 top-0 h-full w-0.5 -translate-x-1/2 bg-aw-grau" />
           </div>
           <div className="mt-1 flex justify-between whitespace-nowrap text-xs tabular-nums text-aw-grau">
-            <span>dagegen {o.con}</span>
-            <span>dafür {o.pro}</span>
+            <span>dagegen {zahlDe(o.con)}</span>
+            <span>dafür {zahlDe(o.pro)}</span>
           </div>
         </>
       ) : (
