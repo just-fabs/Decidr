@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import Canvas from '@/components/Canvas';
 import ErstStart from '@/components/ErstStart';
@@ -9,6 +9,10 @@ import { useIstHandy } from '@/hooks/useIstHandy';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { autoSave, autoRestore } from '@/utils/localStorage';
 import { istErststart } from '@/utils/baum';
+import Rundgang from '@/intro/Rundgang';
+import Hilfe from '@/intro/Hilfe';
+import { introGesehen } from '@/intro/merker';
+import { useRundgang } from '@/intro/useRundgang';
 
 export default function App() {
   const loadTree = useDecisionStore((s) => s.loadTree);
@@ -21,6 +25,11 @@ export default function App() {
   const passeReiterAn = useDecisionStore((s) => s.passeReiterAn);
   const bearbeitenOffen = useDecisionStore((s) => s.selectedNodeId !== null || s.selectedEdgeId !== null);
   const handy = useIstHandy();
+  // Intro: Rundgang und Hilfe sperren die App darunter (IN-15), das Sichern ruht in der Wiederholung (IN-43)
+  const tourAktiv = useRundgang((s) => s.aktiv);
+  const hilfeOffen = useRundgang((s) => s.hilfeOffen);
+  const autosaveAus = useRundgang((s) => s.autosaveAus);
+  const gestartet = useRef(false);
   // LB-62: Erststart, solange der Baum aus einer leeren Frage besteht; eine gewählte Frage bleibt im Baum,
   // damit er beim Leeren des Textes nicht unter dem Cursor verschwindet
   const erststart = useDecisionStore(
@@ -32,23 +41,32 @@ export default function App() {
     passeReiterAn();
   }, [handy, passeReiterAn]);
 
-  // Restore from localStorage on mount
+  // Restore from localStorage on mount.
+  // Intro IN-1: Ohne Autosave und ohne Merker lädt das Beispiel und der Rundgang startet; sonst nie von selbst.
+  // Der Wächter verhindert, dass der doppelte Effekt im StrictMode den frisch gesicherten Stand erneut liest.
   useEffect(() => {
+    if (gestartet.current) return;
+    gestartet.current = true;
     const saved = autoRestore();
     if (saved) {
       loadTree(saved);
+    } else if (!introGesehen()) {
+      useRundgang.getState().starteErstlauf();
     }
   }, [loadTree]);
 
   // Auto-save to localStorage on changes
   useEffect(() => {
+    if (autosaveAus) return;
     const data = toFileSchema();
     autoSave(data);
-  }, [nodes, edges, title, toFileSchema]);
+  }, [nodes, edges, title, toFileSchema, autosaveAus]);
 
   return (
     <ReactFlowProvider>
       <div className="flex flex-col h-dvh w-screen overflow-hidden bg-neutral-925">
+        {/* `contents`: kein eigenes Kästchen, nur `inert` für alles unter Rundgang oder Hilfe (IN-15, IN-41) */}
+        <div inert={tourAktiv || hilfeOffen} className="contents">
         <Toolbar />
         {handy && <Reiterleiste />}
         <div className="flex-1 min-h-0 relative flex">
@@ -67,6 +85,7 @@ export default function App() {
             reiter === 'auswertung' && (
               <div
                 id="auswertung"
+                data-intro="auswertung"
                 role="tabpanel"
                 aria-labelledby="reiter-auswertung"
                 inert={bearbeitenOffen}
@@ -80,6 +99,9 @@ export default function App() {
           )}
           <SidePanel />
         </div>
+        </div>
+        <Hilfe />
+        <Rundgang />
       </div>
     </ReactFlowProvider>
   );

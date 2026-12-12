@@ -4,6 +4,7 @@ import { useDecisionStore } from '@/store/useDecisionStore';
 import { saveToFile, loadFromFile } from '@/utils/fileIO';
 import DetailSlider from './DetailSlider';
 import { KNOPF_ID, TITEL_ID } from './Auswertung';
+import HilfeKnopf from '@/intro/HilfeKnopf';
 
 export default function Toolbar() {
   const title = useDecisionStore((s) => s.title);
@@ -73,6 +74,10 @@ export default function Toolbar() {
             aria-label="Titel der Entscheidung"
           />
         </div>
+
+        {/* Intro IN-37, IN-39: Hilfe ist am Rechner der letzte Eintrag der Kopfleiste (order-last), am Handy rechts in Zeile 1 */}
+        <div className="hidden h-5 w-px bg-neutral-700 md:order-last md:block" />
+        <HilfeKnopf />
       </div>
 
       {/* Zeile 2 am Handy: Darstellung links, Neu, Laden, Speichern rechts */}
@@ -103,7 +108,7 @@ export default function Toolbar() {
         <div className="hidden h-5 w-px bg-neutral-700 md:block" />
 
         {/* Dateien */}
-        <div className="flex items-center md:gap-1">
+        <div data-intro="speichern" className="flex items-center md:gap-1">
           <ToolbarButton onClick={handleNew} icon={<FilePlus className="w-4 h-4" />} label="Neu" />
           <ToolbarButton onClick={handleLoad} icon={<FolderOpen className="w-4 h-4" />} label="Laden" />
           <ToolbarButton onClick={handleSave} icon={<Save className="w-4 h-4" />} label="Speichern" primary />

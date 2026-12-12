@@ -46,6 +46,7 @@ export function AuswertungLeiste({ inert }: { inert: boolean }) {
   return (
     <aside
       id="auswertung"
+      data-intro="auswertung"
       aria-labelledby={TITEL_ID}
       onKeyDown={onKeyDown}
       inert={inert}
