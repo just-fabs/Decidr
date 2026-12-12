@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { NODE_COLORS, farbIndexVon } from '@/types';
+import { wurzelId } from '@/utils/auswertung';
 import { faerbeMitFolgefragen } from '@/utils/woerter';
 
 export default function NodeEditor({ nodeId }: { nodeId: string }) {
@@ -9,6 +10,7 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
   const node = useDecisionStore((s) => s.nodes.find((n) => n.id === nodeId));
   const updateNode = useDecisionStore((s) => s.updateNode);
   const setNodes = useDecisionStore((s) => s.setNodes);
+  const istWurzel = useDecisionStore((s) => wurzelId(s.nodes, s.edges) === nodeId);
 
   if (!node) return null;
 
@@ -48,7 +50,16 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
         />
       </div>
 
-      <ColorPicker value={colorIndex} onChange={faerbe} />
+      {istWurzel ? (
+        <div className="space-y-1.5">
+          <span className="lb-feldname">Farbe</span>
+          <p className="text-xs text-aw-grau">
+            Die erste Frage hat keine eigene Farbe. Sie zeigt die Farbe der zuletzt gefärbten Frage im Baum.
+          </p>
+        </div>
+      ) : (
+        <ColorPicker value={colorIndex} onChange={faerbe} />
+      )}
     </div>
   );
 }

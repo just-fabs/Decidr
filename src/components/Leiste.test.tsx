@@ -237,7 +237,17 @@ describe('Leiste „Frage“ (LB-50, LB-69, LB-70, Löschen in Rot mit Browser-D
     const farbe = (id: string) => s().nodes.find((n) => n.id === id)!.data.colorIndex;
     expect(farbe(a)).toBe(2);
     expect(farbe(c)).toBe(2);
-    expect(farbe(wurzel)).toBeUndefined();
+    expect(farbe(wurzel)).toBe(2); // E11: Wurzel übernimmt die letzte Färbung
+  });
+
+  it('Wurzel: keine Farbfelder, nur Hinweistext (E11)', () => {
+    const { wurzel } = baum();
+    s().selectNode(wurzel);
+    render(<SidePanel />);
+    expect(knoepfe().some((b) => b.getAttribute('aria-label') === 'Grün')).toBe(false);
+    expect(host.textContent).toContain(
+      'Die erste Frage hat keine eigene Farbe. Sie zeigt die Farbe der zuletzt gefärbten Frage im Baum.',
+    );
   });
 
   it('Löschen: „Frage löschen“ in Rot, Browser-Dialog mit Text aus der Spec', () => {
