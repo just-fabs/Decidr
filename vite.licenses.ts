@@ -22,11 +22,23 @@ export function packageRootOf(id: string): string | null {
   return clean.slice(0, at + marker.length) + rest.slice(0, len).join('/')
 }
 
+// Pakete, die im Ergebnis stecken, aber nicht als eigener Modul-Pfad auftauchen:
+//  - @dagrejs/graphlib: von @dagrejs/dagre vorgebündelt (dagre.esm.js)
+//  - tailwindcss: Preflight-CSS steckt im CSS der Datei (per @import "tailwindcss")
+export const ALSO_BUNDLED = ['@dagrejs/graphlib', 'tailwindcss']
+
 export function collectLicenses(moduleIds: Iterable<string>): PackageLicense[] {
   const roots = new Set<string>()
   for (const id of moduleIds) {
     const root = packageRootOf(id)
     if (root) roots.add(root)
+  }
+  const names = new Set([...roots].map((r) => r.split('/node_modules/').pop()))
+  for (const name of ALSO_BUNDLED) {
+    if (names.has(name)) continue
+    const root = path.resolve(process.cwd(), 'node_modules', name)
+    if (!existsSync(path.join(root, 'package.json'))) throw new Error(`Lizenz: ${name} nicht in node_modules`)
+    roots.add(root)
   }
   const result: PackageLicense[] = []
   for (const root of roots) {

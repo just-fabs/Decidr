@@ -27,9 +27,9 @@ function offlineHtml(): Plugin {
   }
 }
 
-// Content-Security-Policy (nur in der Einzeldatei): verbietet jeden Abruf aus dem Netz.
+// Content-Security-Policy (nur in der Einzeldatei): sperrt Laden aus dem Netz und Senden ins Netz (Seitenwechsel sperrt eine CSP nicht).
 // Erlaubt ist nur, was die App lokal braucht: das eine eingebettete Skript und CSS (per Hash,
-// nicht per 'unsafe-inline'), data:/blob: für Symbol und Datei-Download.
+// nicht per 'unsafe-inline'), data: nur für das Symbol (der Datei-Download braucht kein img-src).
 function cspFor(html: string): string {
   const hash = (re: RegExp) => {
     const body = re.exec(html)?.[1]
@@ -40,7 +40,7 @@ function cspFor(html: string): string {
     "default-src 'none'",
     `script-src ${hash(/<script\b[^>]*>([\s\S]*?)<\/script>/)}`,
     `style-src ${hash(/<style\b[^>]*>([\s\S]*?)<\/style>/)}`,
-    'img-src data: blob:',
+    'img-src data:',
     "connect-src 'none'",
     "font-src 'none'",
     "object-src 'none'",

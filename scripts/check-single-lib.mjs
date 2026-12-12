@@ -4,9 +4,13 @@
 //     (mit und ohne Anführungszeichen), kein <meta http-equiv="refresh">, kein <base>,
 //     kein <script src>, url(…)/@import überall.
 //  2. Jede http(s)://-Adresse in der Datei muss auf der Positivliste stehen (Namensräume und
-//     Fehlertexte, kein Abruf). Neue Adressen machen die Prüfung rot.
+//     Fehlertexte, kein Abruf). Verglichen wird die geparste Adresse (Protokoll, Host exakt,
+//     Pfad mit Grenze), nicht ein Textanfang. Neue Adressen machen die Prüfung rot.
 //  3. Skripte: kein fetch(, XMLHttpRequest, WebSocket, sendBeacon, EventSource, import(, Worker.
-//     (Nur Muster-Suche; der eigentliche Schutz gegen Netzabrufe aus Skripten ist die CSP.)
+//     (Nur Muster-Suche. Die CSP sperrt im Browser das Laden und Senden (Skripte, Stile, Bilder,
+//     Schriften, fetch/XHR/WebSocket/sendBeacon, Frames, Formulare). Einen Seitenwechsel (Link,
+//     location, window.open, meta refresh) kann eine CSP NICHT sperren: dass die Datei keine
+//     fremde Adresse enthält, prüft nur die Positivliste in Punkt 2.)
 //  4. Die CSP-Zeile (<meta http-equiv="Content-Security-Policy">) ist genau einmal da, sperrt
 //     alles (default-src/connect-src 'none'), enthält kein unsafe-*, kein http:/https:/*, und die
 //     Hashes passen zum eingebetteten Skript und CSS.
@@ -14,12 +18,26 @@
 // Nicht geprüft: ob die CSP im Browser greift (das belegt der Playwright-Lauf, nicht diese Datei).
 import { createHash } from 'node:crypto'
 
+// Erlaubt: Protokoll + Host exakt (kein Teilstring), optional Pfad-Präfix (Grenze am '/').
 export const URL_ALLOWLIST = [
-  'http://www.w3.org/', // XML-/SVG-/MathML-Namensräume (Text, kein Abruf)
-  'https://react.dev/errors/', // Fehlertext von React
-  'https://reactflow.dev', // Fehlertext/Attribution von React Flow (Attribution ist ausgeblendet)
-  'https://pro.reactflow.dev',
+  { protocol: 'http:', host: 'www.w3.org' }, // XML-/SVG-/MathML-Namensräume (Text, kein Abruf)
+  { protocol: 'https:', host: 'react.dev', pathPrefix: '/errors/' }, // Fehlertext von React
+  { protocol: 'https:', host: 'reactflow.dev' }, // Fehlertext/Attribution von React Flow (ausgeblendet)
+  { protocol: 'https:', host: 'pro.reactflow.dev' },
 ]
+export function isAllowedUrl(text) {
+  let u
+  try {
+    u = new URL(text)
+  } catch {
+    return false
+  }
+  if (u.username || u.password) return false
+  return URL_ALLOWLIST.some(
+    (p) => u.protocol === p.protocol && u.hostname === p.host && (!p.pathPrefix || u.pathname.startsWith(p.pathPrefix)),
+  )
+}
+export const REQUIRED_LICENSES = ['@dagrejs/graphlib', 'tailwindcss']
 export const LICENSE_MARKER = '<!--\nIn dieser Datei gebündelte Pakete'
 
 const EXTERNAL = /^\s*(https?:)?\/\//i
@@ -37,6 +55,10 @@ export function checkHtml(html) {
     const end = html.indexOf('-->', at)
     if (end < 0 || html.slice(end + 3).trim() !== '') errors.push('Lizenzkommentar muss das Dateiende sein')
     body = html.slice(0, at)
+    const notice = html.slice(at, end)
+    for (const name of REQUIRED_LICENSES) {
+      if (!notice.includes(`=== ${name} `)) errors.push(`Lizenzhinweis fehlt für ${name}`)
+    }
   }
 
   // 1) Markup-Gerüst (Script/Style-Inhalt vorher entfernt)
@@ -61,7 +83,7 @@ export function checkHtml(html) {
 
   // 3) Jede Adresse gegen die Positivliste
   for (const m of body.matchAll(/https?:\/\/[^\s"'`)<>\\]+/gi)) {
-    if (!URL_ALLOWLIST.some((p) => m[0].startsWith(p))) errors.push(`Adresse nicht auf der Positivliste: ${m[0].slice(0, 60)}`)
+    if (!isAllowedUrl(m[0])) errors.push(`Adresse nicht auf der Positivliste: ${m[0].slice(0, 60)}`)
   }
   for (const m of body.matchAll(/(["'(=\s])(\/\/[a-z0-9-]+(\.[a-z0-9-]+)+[^\s"')]*)/gi)) {
     errors.push(`Adresse ohne Protokoll: ${m[2].slice(0, 60)}`)
@@ -96,7 +118,7 @@ export function checkHtml(html) {
     if (scripts.length !== 1 || (dirs['script-src'] ?? []).join(' ') !== scripts[0]) errors.push('CSP: script-src passt nicht zum einen eingebetteten Skript')
     if (styles.length !== 1 || (dirs['style-src'] ?? []).join(' ') !== styles[0]) errors.push('CSP: style-src passt nicht zum einen eingebetteten CSS')
     for (const d of ['img-src']) {
-      if ((dirs[d] ?? []).join(' ') !== 'data: blob:') errors.push(`CSP: ${d} muss "data: blob:" sein`)
+      if ((dirs[d] ?? []).join(' ') !== 'data:') errors.push(`CSP: ${d} muss "data:" sein`)
     }
   }
   return [...new Set(errors)]
