@@ -434,3 +434,204 @@ describe('IN-30 / IN-55 (h): Ziele der Schritte', () => {
     expect(fehlt).toEqual([]);
   });
 });
+
+const tab = (el: Element, shift = false) =>
+  act(() => void el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: shift, bubbles: true, cancelable: true })));
+const aktiv = () => document.activeElement;
+const kartenKnoepfe = () => [...document.querySelectorAll<HTMLElement>('[data-rundgang] [role="dialog"] button')];
+
+describe('IN-21 bis IN-23, IN-45: Tastatur und Fokus', () => {
+  it('Fokus liegt beim Start und bei jedem Schrittwechsel auf dem Hauptknopf (IN-21)', async () => {
+    await zeige();
+    await warte();
+    expect(aktiv()).toBe(knopf(TEXTE['tour.starten']));
+    act(() => r().weiter());
+    expect(aktiv()).toBe(knopf(TEXTE['tour.weiter']));
+    // Fokus wegnehmen, dann Schritt wechseln: der Hauptknopf holt ihn zurück
+    act(() => (document.activeElement as HTMLElement).blur());
+    act(() => r().weiter());
+    expect(aktiv()).toBe(knopf(TEXTE['tour.weiter']));
+    act(() => r().zurueck());
+    expect(aktiv()).toBe(knopf(TEXTE['tour.weiter']));
+    for (let i = r().schritt; i < SCHRITT_ANZAHL - 1; i++) act(() => r().weiter());
+    expect(aktiv()).toBe(knopf(TEXTE['tour.eigene']));
+  });
+
+  it('Tab und Umschalt+Tab laufen im Kreis durch die Knöpfe der Karte (IN-21)', async () => {
+    await zeige();
+    await warte();
+    act(() => r().weiter()); // Schritt 2: Beenden, Zurück, Weiter
+    const k = kartenKnoepfe();
+    expect(k).toHaveLength(3);
+    act(() => k[2].focus());
+    await tab(k[2]);
+    expect(aktiv()).toBe(k[0]);
+    await tab(k[0], true);
+    expect(aktiv()).toBe(k[2]);
+    // in der Mitte greift die Falle nicht ein
+    act(() => k[1].focus());
+    const ev = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    act(() => void k[1].dispatchEvent(ev));
+    expect(ev.defaultPrevented).toBe(false);
+  });
+
+  it('I-1: Mausdruck auf Abdunklung, Markierung oder Karte nimmt der Karte den Fokus nicht', async () => {
+    await zeige();
+    await warte();
+    act(() => r().weiter());
+    const druck = (el: Element) => {
+      const e = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      act(() => void el.dispatchEvent(e));
+      return e.defaultPrevented;
+    };
+    const wurzel = document.querySelector('[data-rundgang]')!;
+    expect(druck(wurzel)).toBe(true); // Abdunklung und Kopfleiste landen auf der Ebene des Rundgangs
+    const markierung = document.querySelector('[data-markierung]');
+    if (markierung) expect(druck(markierung)).toBe(true);
+    expect(druck(document.querySelector('[data-rundgang] [role="dialog"] h2')!)).toBe(true);
+    expect(aktiv()).toBe(knopf(TEXTE['tour.weiter']));
+  });
+
+  it('Fokus nach dem Ende liegt auf dem Hilfe-Knopf (IN-23)', async () => {
+    await zeige();
+    await warte();
+    await taste('Escape');
+    await warte();
+    expect(aktiv()).toBe(document.querySelector('[data-intro="hilfe"]'));
+  });
+
+  it('Fokus nach dem Ende bleibt, wo ihn ein anderes Feld schon hat (Erststart, IN-19/IN-23)', async () => {
+    await zeige();
+    await warte();
+    for (let i = 1; i < SCHRITT_ANZAHL; i++) act(() => r().weiter());
+    await klick(knopf(TEXTE['tour.eigene'])!);
+    await warte();
+    expect(aktiv()?.tagName).toBe('INPUT');
+  });
+
+  it('Esc in der Hilfe schließt und setzt den Fokus auf den Hilfe-Knopf (IN-45)', async () => {
+    merkeIntroGesehen();
+    autoSave(eigenerBaum());
+    await zeige();
+    await warte();
+    await klick(document.querySelector('[data-intro="hilfe"]')!);
+    expect(aktiv()).toBe(knopf(TEXTE['hilfe.rundgang']));
+    await taste('Escape');
+    await warte();
+    expect(r().hilfeOffen).toBe(false);
+    expect(aktiv()).toBe(document.querySelector('[data-intro="hilfe"]'));
+  });
+
+  it('Tab läuft in der Hilfe im Kreis (IN-45)', async () => {
+    merkeIntroGesehen();
+    await zeige();
+    await warte();
+    await klick(document.querySelector('[data-intro="hilfe"]')!);
+    const k = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')];
+    expect(k.length).toBeGreaterThan(1);
+    act(() => k[k.length - 1].focus());
+    await tab(k[k.length - 1]);
+    expect(aktiv()).toBe(k[0]);
+    await tab(k[0], true);
+    expect(aktiv()).toBe(k[k.length - 1]);
+  });
+
+  it('„Schließen“ in der Hilfe setzt den Fokus ebenfalls auf den Hilfe-Knopf', async () => {
+    merkeIntroGesehen();
+    await zeige();
+    await warte();
+    await klick(document.querySelector('[data-intro="hilfe"]')!);
+    await klick(document.querySelector(`[role="dialog"] [aria-label="${TEXTE['hilfe.schliessen']}"]`)!);
+    await warte();
+    expect(aktiv()).toBe(document.querySelector('[data-intro="hilfe"]'));
+  });
+});
+
+describe('IN-22: Dialog und Vorlesen', () => {
+  it('Karte ist ein modaler Dialog, benannt über den Titel, mit höflicher Live-Region', async () => {
+    await zeige();
+    await warte();
+    const d = document.querySelector('[data-rundgang] [role="dialog"]')!;
+    expect(d.getAttribute('aria-modal')).toBe('true');
+    const titel = document.getElementById(d.getAttribute('aria-labelledby')!)!;
+    expect(titel.textContent).toBe(TEXTE['tour.willkommen.titel']);
+    expect(d.hasAttribute('aria-label')).toBe(false);
+    const live = d.querySelector('[aria-live]')!;
+    expect(live.getAttribute('aria-live')).toBe('polite');
+    expect(live.contains(titel)).toBe(true);
+    expect(live.textContent).toContain(fuelleFortschritt(1));
+    act(() => r().weiter());
+    expect(live.textContent).toContain(fuelleFortschritt(2));
+  });
+
+  it('Hilfe ist ein modaler Dialog mit Titel', async () => {
+    merkeIntroGesehen();
+    await zeige();
+    await klick(document.querySelector('[data-intro="hilfe"]')!);
+    const d = document.querySelector('[role="dialog"]')!;
+    expect(d.getAttribute('aria-modal')).toBe('true');
+    expect(document.getElementById(d.getAttribute('aria-labelledby')!)!.textContent).toBe(TEXTE['hilfe.titel']);
+  });
+});
+
+const fuelleFortschritt = (n: number) =>
+  TEXTE['tour.fortschritt.vorgelesen'].replace('{n}', String(n)).replace('{gesamt}', String(SCHRITT_ANZAHL));
+
+describe('IN-13: Auswertung nach der Wiederholung', () => {
+  it('war sie vorher offen, ist sie nach dem Ende wieder offen (und im Rundgang zu)', async () => {
+    merkeIntroGesehen();
+    autoSave(eigenerBaum());
+    await zeige();
+    await warte();
+    act(() => s().oeffneAuswertung());
+    act(() => r().starteWiederholung());
+    expect(s().auswertungOffen).toBe(false);
+    await taste('Escape');
+    await warte();
+    expect(s().auswertungOffen).toBe(true);
+  });
+});
+
+describe('I-2: starteWiederholung ist idempotent', () => {
+  it('zwei Aufrufe im selben Tick: nach „Beenden“ sind Baum und Auto-Save der eigene Baum', async () => {
+    merkeIntroGesehen();
+    autoSave(eigenerBaum());
+    await zeige();
+    await warte();
+    act(() => {
+      r().starteWiederholung();
+      r().starteWiederholung();
+    });
+    await warte();
+    expect(r().modus).toBe('wiederholung');
+    expect(r().kopie?.title).toBe('Mein Baum');
+    act(() => r().starteWiederholung()); // auch später, mitten im Rundgang
+    expect(r().kopie?.title).toBe('Mein Baum');
+    await klick(knopf(TEXTE['tour.ueberspringen'])!);
+    await warte();
+    expect(r().aktiv).toBe(false);
+    expect(s().title).toBe('Mein Baum');
+    expect(autoRestore()?.title).toBe('Mein Baum');
+    expect(autoRestore()?.nodes).toHaveLength(2);
+  });
+
+  it('läuft der Erstlauf noch, tut der Aufruf nichts', async () => {
+    await zeige();
+    await warte();
+    act(() => r().starteWiederholung());
+    expect(r().modus).toBe('erstlauf');
+    expect(r().kopie).toBeNull();
+  });
+});
+
+describe('R13-K3: Schritt 10', () => {
+  it.each([false, true])('drei Knöpfe stehen untereinander, Hauptknopf oben (Handy: %s)', async (handy) => {
+    matchMediaMit(handy);
+    await zeige();
+    await warte();
+    for (let i = 1; i < SCHRITT_ANZAHL; i++) act(() => r().weiter());
+    const zeile = knopf(TEXTE['tour.eigene'])!.parentElement!;
+    expect(zeile.classList.contains('flex-col-reverse')).toBe(true);
+    expect(zeile.classList.contains('flex-wrap')).toBe(false);
+  });
+});

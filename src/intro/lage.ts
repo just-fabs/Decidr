@@ -89,3 +89,13 @@ export function sichtVerschiebung(ziel: Rechteck, sichtbar: Rechteck): { dx: num
     dy: d(ziel.y, ziel.y + ziel.h, sichtbar.y, sichtbar.y + sichtbar.h),
   };
 }
+
+/** Klemmt die Markierung samt 2-px-Ring ins Fenster, damit der Ring nie abgeschnitten wird (Handy, Hilfe-Knopf am Rand). */
+export function imFenster(m: Rechteck, fenster: { w: number; h: number }): Rechteck {
+  const rand = 2;
+  const x = Math.max(rand, m.x);
+  const y = Math.max(rand, m.y);
+  const r = Math.min(fenster.w - rand, m.x + m.w);
+  const u = Math.min(fenster.h - rand, m.y + m.h);
+  return { x, y, w: Math.max(0, r - x), h: Math.max(0, u - y) };
+}

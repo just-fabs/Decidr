@@ -1,13 +1,22 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import { useIstHandy } from '@/hooks/useIstHandy';
 import { SCHRITTE, SCHRITT_ANZAHL } from './schritte';
 import { TEXTE, fuelle } from './texte';
-import { KARTE_BREITE, karteLage, karteOben, markierung, sichtVerschiebung, type Rechteck } from './lage';
+import { fokusAufHilfe, useFokusFalle } from './fokus';
+import { KARTE_BREITE, imFenster, karteLage, karteOben, markierung, sichtVerschiebung, type Rechteck } from './lage';
 import { useRundgang } from './useRundgang';
 
 const gleich = (a: Rechteck | null, b: Rechteck | null) =>
   a === b || (!!a && !!b && ['x', 'y', 'w', 'h'].every((k) => Math.abs(a[k as keyof Rechteck] - b[k as keyof Rechteck]) < 0.5));
+
+function scrollBereich(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const ov = getComputedStyle(p).overflowY;
+    if (ov === 'auto' || ov === 'scroll') return p;
+  }
+  return null;
+}
 
 /** Rechteck des Elements, begrenzt auf den sichtbaren Teil seines Scroll-Bereichs (Blatt am Handy). */
 function sichtbarerTeil(el: HTMLElement): Rechteck | null {
@@ -55,6 +64,7 @@ function RundgangAktiv() {
   const karte = useRef<HTMLDivElement>(null);
   const hauptKnopf = useRef<HTMLButtonElement>(null);
   const gepant = useRef(false);
+  const gescrollt = useRef(false);
   const [ziel, setZiel] = useState<Rechteck | null>(null);
   const [flaeche, setFlaeche] = useState<Rechteck>({ x: 0, y: 0, w: 0, h: 0 });
   const [fenster, setFenster] = useState({ w: window.innerWidth, h: window.innerHeight });
@@ -70,8 +80,19 @@ function RundgangAktiv() {
   // Fehlt es im DOM, steht die Karte mittig ohne Markierung.
   useEffect(() => {
     gepant.current = false;
+    gescrollt.current = false;
     const messe = () => {
       const el = def.ziel ? document.querySelector<HTMLElement>(def.ziel) : null;
+      // R13-S1: Liegt das Ziel in einem Scroll-Bereich (Blatt am Handy), scrollt der Bereich einmal je Schritt
+      // zum Anfang des Ziels; ist es höher als der Bereich, reicht der Anfang.
+      if (el && !def.imBaum && !def.imKopf && !gescrollt.current) {
+        const p = scrollBereich(el);
+        if (p && p.clientHeight > 0) {
+          gescrollt.current = true;
+          const d = el.getBoundingClientRect().top - p.getBoundingClientRect().top;
+          if (Math.abs(d) > 0.5) p.scrollTop += d;
+        }
+      }
       const neu = el ? sichtbarerTeil(el) : null;
       setZiel((alt) => (gleich(alt, neu) ? alt : neu));
       const f = document.getElementById('baum-flaeche')?.getBoundingClientRect();
@@ -115,33 +136,12 @@ function RundgangAktiv() {
   }, [beende]);
 
   // IN-23: Nach dem Ende liegt der Fokus auf dem Hilfe-Knopf (außer ein anderes Feld hat ihn schon, z. B. der Erststart)
-  useEffect(
-    () => () => {
-      requestAnimationFrame(() => {
-        const a = document.activeElement;
-        if (!a || a === document.body) document.querySelector<HTMLElement>('[data-intro="hilfe"]')?.focus();
-      });
-    },
-    [],
-  );
+  useEffect(() => () => fokusAufHilfe(true), []);
 
   // IN-21: Tab läuft im Kreis durch die Knöpfe der Karte
-  const onTaste = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'Tab') return;
-    const knoepfe = [...(karte.current?.querySelectorAll<HTMLElement>('button') ?? [])];
-    if (knoepfe.length === 0) return;
-    const erste = knoepfe[0];
-    const letzte = knoepfe[knoepfe.length - 1];
-    if (e.shiftKey && document.activeElement === erste) {
-      e.preventDefault();
-      letzte.focus();
-    } else if (!e.shiftKey && document.activeElement === letzte) {
-      e.preventDefault();
-      erste.focus();
-    }
-  }, []);
+  const onTaste = useFokusFalle(karte);
 
-  const m = ziel ? markierung(ziel) : null;
+  const m = ziel ? imFenster(markierung(ziel), fenster) : null;
   const oben = handy && karteOben(ziel, flaeche.w > 0 ? flaeche : { x: 0, y: 0, w: fenster.w, h: fenster.h });
   const lage = karteLage({
     ziel,
@@ -155,11 +155,19 @@ function RundgangAktiv() {
     ? ({ left: 12, right: 12, ...(oben ? { top: kopfUnten + 12 } : { bottom: 'calc(12px + env(safe-area-inset-bottom))' }) } as const)
     : ({ left: 0, top: 0, width: KARTE_BREITE, transform: `translate(${lage.x}px, ${lage.y}px)` } as const);
 
-  const stapelHandy = handy && letzter && !wiederholung;
-  const knopfHoehe = handy ? '!h-11' : '';
+  // Schritt 10 mit drei Knöpfen: untereinander, Hauptknopf oben (Rechner und Handy)
+  const stapel = letzter && !wiederholung;
+  const knopfHoehe = handy ? '!h-11 !px-3' : '';
+  // Handy: Der Text-Knopf darf in zwei Zeilen umbrechen, damit die Knopfzeile nicht umbricht (Karte bleibt niedrig)
+  const textHandy = handy && !stapel ? 'flex-1 text-left leading-tight' : '';
 
   return (
-    <div className="fixed inset-0 z-[100]" data-rundgang>
+    <div
+      className="fixed inset-0 z-[100]"
+      data-rundgang
+      // IN-21: Ein Mausklick auf Abdunklung, Markierung oder Kopfleiste nimmt der Karte den Fokus nicht
+      onMouseDown={(e) => e.preventDefault()}
+    >
       {/* IN-25: Schritt 1 dunkelt alles ab; sonst übernimmt der Schatten der Markierung die Abdunklung */}
       {!m && <div className="absolute inset-0 bg-black/60" />}
       {m && (
@@ -179,11 +187,10 @@ function RundgangAktiv() {
         ref={karte}
         role="dialog"
         aria-modal="true"
-        aria-label={TEXTE['tour.name']}
         aria-labelledby={titelId}
         aria-describedby={textId}
         onKeyDown={onTaste}
-        className="rg-bewegt absolute rounded-xl border border-[#7a7a7a] bg-[#1c1c1c] p-5 text-[#f5f5f5] shadow-2xl shadow-black/60"
+        className={`rg-bewegt absolute rounded-xl border border-[#7a7a7a] bg-[#1c1c1c] ${handy ? 'p-4' : 'p-5'} text-[#f5f5f5] shadow-2xl shadow-black/60`}
         style={kartenStil}
       >
         <div aria-live="polite">
@@ -203,12 +210,12 @@ function RundgangAktiv() {
 
         <div
           className={`mt-5 flex gap-2 ${
-            stapelHandy ? 'flex-col-reverse items-stretch' : 'flex-wrap items-center justify-between'
+            stapel ? 'flex-col-reverse items-stretch' : handy ? 'items-center justify-between' : 'flex-wrap items-center justify-between'
           }`}
         >
           {erster && (
             <>
-              <button type="button" onClick={beende} className={`${textKnopf} ${knopfHoehe}`}>
+              <button type="button" onClick={beende} className={`${textKnopf} ${knopfHoehe} ${textHandy}`}>
                 {TEXTE['tour.ueberspringen']}
               </button>
               <button ref={hauptKnopf} type="button" onClick={weiter} className={`${haupt} ${knopfHoehe}`}>
@@ -218,7 +225,7 @@ function RundgangAktiv() {
           )}
           {!erster && !letzter && (
             <>
-              <button type="button" onClick={beende} className={`${textKnopf} ${knopfHoehe}`}>
+              <button type="button" onClick={beende} className={`${textKnopf} ${knopfHoehe} ${textHandy}`}>
                 {TEXTE['tour.beenden']}
               </button>
               <span className="flex gap-2">

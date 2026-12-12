@@ -100,6 +100,8 @@ export const useRundgang = create<RundgangStore>((set, get) => ({
   starteErstlauf: () => beginne('erstlauf'),
 
   starteWiederholung: () => {
+    // Idempotent: läuft schon ein Rundgang, bleibt der gemerkte eigene Baum unberührt
+    if (get().aktiv || get().kopie) return;
     const kopie = structuredClone(baum().toFileSchema());
     // Autosave zuerst aussetzen, dann das Beispiel laden: der Autosave behält den eigenen Baum
     set({ autosaveAus: true, kopie });

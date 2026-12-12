@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { karteLage, karteOben, markierung, sichtVerschiebung } from './lage';
+import { imFenster, karteLage, karteOben, markierung, sichtVerschiebung } from './lage';
 
 const fenster = { w: 1280, h: 800 };
 const flaeche = { x: 0, y: 52, w: 1280, h: 748 };
@@ -49,5 +49,19 @@ describe('Lage von Markierung und Karte (IN-25 bis IN-28)', () => {
     expect(sichtVerschiebung({ x: 100, y: 100, w: 50, h: 50 }, sicht)).toEqual({ dx: 0, dy: 0 });
     expect(sichtVerschiebung({ x: -30, y: 100, w: 50, h: 50 }, sicht)).toEqual({ dx: 38, dy: 0 });
     expect(sichtVerschiebung({ x: 100, y: 780, w: 50, h: 50 }, sicht)).toEqual({ dx: 0, dy: -38 });
+  });
+});
+
+describe('imFenster: Ring bleibt im Fenster (R13-K3)', () => {
+  const handyFenster = { w: 320, h: 640 };
+  it('klemmt oben an den Rand mit 2 px Platz für den Ring', () => {
+    expect(imFenster({ x: 262, y: -2, w: 56, h: 52 }, handyFenster)).toEqual({ x: 262, y: 2, w: 56, h: 48 });
+  });
+  it('klemmt rechts und unten', () => {
+    expect(imFenster({ x: 300, y: 600, w: 40, h: 60 }, handyFenster)).toEqual({ x: 300, y: 600, w: 18, h: 38 });
+  });
+  it('lässt eine Markierung im Fenster unverändert', () => {
+    const m = { x: 10, y: 20, w: 100, h: 50 };
+    expect(imFenster(m, handyFenster)).toEqual(m);
   });
 });

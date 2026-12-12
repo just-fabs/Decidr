@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useIstHandy } from '@/hooks/useIstHandy';
+import { fokusAufHilfe, useFokusFalle } from './fokus';
 import { TEXTE, type TextSchluessel } from './texte';
 import { useRundgang } from './useRundgang';
 
@@ -37,11 +38,10 @@ function HilfeOffen() {
     start.current?.focus({ preventScroll: true });
   }, []);
 
-  const zumKnopf = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-intro="hilfe"]')?.focus());
-  const zu = () => {
+  const zu = useCallback(() => {
     schliesse();
-    zumKnopf();
-  };
+    fokusAufHilfe();
+  }, [schliesse]);
 
   // IN-45: Esc schließt, der Fokus geht zurück auf den Hilfe-Knopf
   useEffect(() => {
@@ -49,27 +49,13 @@ function HilfeOffen() {
       if (e.key !== 'Escape') return;
       e.preventDefault();
       e.stopPropagation();
-      useRundgang.getState().schliesseHilfe();
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-intro="hilfe"]')?.focus());
+      zu();
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
-  }, []);
+  }, [zu]);
 
-  const onTaste = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'Tab') return;
-    const knoepfe = [...(fenster.current?.querySelectorAll<HTMLElement>('button') ?? [])];
-    if (knoepfe.length === 0) return;
-    const erste = knoepfe[0];
-    const letzte = knoepfe[knoepfe.length - 1];
-    if (e.shiftKey && document.activeElement === erste) {
-      e.preventDefault();
-      letzte.focus();
-    } else if (!e.shiftKey && document.activeElement === letzte) {
-      e.preventDefault();
-      erste.focus();
-    }
-  };
+  const onTaste = useFokusFalle(fenster);
 
   return (
     <div
