@@ -7,7 +7,7 @@ A visual tool for mapping out a decision as a tree of questions and options, wei
 ![Decidr on a desktop screen: the tree "Wo soll Decidr laufen?" with three options; a new option is open in the side panel on the right](.github/readme/desktop.png)
 
 <p align="center">
-  <img src=".github/readme/mobile.png" alt="Decidr on a phone: the same tree with arguments and ratings; the sheet for the option &quot;Nur im Heimnetz&quot; is open from the bottom" width="320">
+  <img src=".github/readme/mobile.png" alt="Decidr on a phone: the same decision with arguments and ratings; the sheet for the option &quot;Nur im Heimnetz&quot; is open from the bottom" width="320">
 </p>
 
 ## Features
@@ -17,14 +17,15 @@ A visual tool for mapping out a decision as a tree of questions and options, wei
   - **"+ Option hinzufügen"** on a question adds an option and opens it for editing.
   - **"+ Folgefrage"** on an option (or in its panel) adds a follow-up question only when you want one.
   - A question has a text, a remark ("Bemerkung") and a colour.
+  - "Frage löschen" and "Option löschen" in the side panel remove a question or option (the browser asks first; the first question cannot be deleted).
 - **Arguments and weights**: every option has "Dafür" (for) and "Dagegen" (against) arguments. Each argument has a weight, set with a three-way switch: **leicht / mittel / stark** (light / medium / strong, stored as 1, 2, 3).
 - **Rating per option**: sum of the weights for minus sum of the weights against, shown on the option in the tree (for example "+2").
 - **Evaluation at a glance** ("Auswertung"): pick a question and get a ranking of its options, a one-sentence result (who is ahead and by how many points, and whether it is close or clear), bars for the arguments for and against, and a mark on the leading option in the tree. An option counts once it has at least one argument. "Im Baum zeigen" jumps to the leading option in the tree.
-- **Three views** ("Kurz / Normal / Alles"): from compact (questions and option names) over normal (adds remarks and ratings) to everything (all arguments on the options).
+- **Three views** ("Kurz / Normal / Alles"): from compact (questions and option names; a "?" next to a question or option opens its remark or reasoning) through normal (adds remarks and ratings) to everything (all arguments on the options).
 - **Colour for questions**: four colours (grey, light grey, green, yellow). A colour applies to the question and everything behind it.
 - **First start**: an empty tree asks **"Worum geht es?"** (what is this about?). Your answer becomes the first question.
 - **On a phone** (below 768 px): the editor opens as a sheet from the bottom ("Fertig" closes it), and the tree and the evaluation are two tabs ("Baum" / "Auswertung").
-- **Save / Load**: "Speichern" and "Laden" write and read `.decidr.json` files.
+- **Save / Load**: "Speichern" and "Laden" write and read `.decidr.json` files; the tree's title in the header bar becomes the file name.
 - **Auto-save**: the current tree is also kept in the browser's local storage and restored on the next visit.
 - **Zoom, pan, overview**: zoom buttons with "fit view", dragging to pan, and a minimap (on larger screens). Option labels in the tree can be dragged to a better spot.
 - **Keyboard**: questions, options and "+ Folgefrage" in the tree can be focused with Tab; Enter or Space opens them in the editor; Esc closes the panel or the evaluation; the weight switch and the phone tabs work with the arrow keys.
@@ -59,7 +60,7 @@ npm run check:single  # checks that file (also runs in CI)
 4. Add a **"+ Folgefrage"** to an option if the choice leads to another question. Click a question to edit its text, remark and colour.
 5. Open **"Auswertung"** (on a phone: the tab "Auswertung") to see the ranking and the result sentence for a question.
 6. Switch between **"Kurz"**, **"Normal"** and **"Alles"** to show more or less detail in the tree.
-7. **"Speichern"** the tree as a `.decidr.json` file, **"Laden"** it later, or start over with **"Neu"** (asks before discarding the current tree).
+7. Save the tree with **"Speichern"** as a `.decidr.json` file, open it later with **"Laden"**, or start over with **"Neu"** (asks before discarding the current tree).
 
 ## Share as a single file
 
@@ -101,7 +102,7 @@ Trees are saved as `.decidr.json` files:
 ```
 
 - `nodes` are the questions: `data.question`, `data.remark` and an optional `data.colorIndex` (0 to 3).
-- `edges` are the options: `source` is the question, `target` the follow-up question (an empty one if there is none yet), and `data` holds `label` (the option name), `reasoning` (why this option), and the argument lists `pros` and `cons`. Each argument is `{ id, text, weight }` with a weight of 1 (leicht), 2 (mittel) or 3 (stark).
+- `edges` are the options: `source` is the question, `target` the follow-up question (an empty one if there is none yet), and `data` holds `label` (the option name), `reasoning` (why this option), and the argument lists `pros` and `cons`. Each argument is `{ id, text, weight }` with a weight of 1 (leicht), 2 (mittel) or 3 (stark). `data` may also hold optional `labelOffsetX` and `labelOffsetY`: where the option label was dragged to.
 - Ratings, rankings and result sentences are calculated from the arguments and are not stored.
 
 ## Not yet
