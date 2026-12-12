@@ -72,6 +72,9 @@ describe('Rechenregel (AW-14, AW-15, AW-17, AW-19)', () => {
     expect(formatWertung(3)).toBe('+3');
     expect(formatWertung(0)).toBe('0');
     expect(formatWertung(-1)).toBe('-1');
+    // R10-K4: Kommazahlen mit Komma
+    expect(formatWertung(2.5)).toBe('+2,5');
+    expect(formatWertung(-0.5)).toBe('-0,5');
   });
 });
 

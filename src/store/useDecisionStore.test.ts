@@ -90,6 +90,8 @@ describe('Auswertung im Store (AW-6, AW-8, AW-9, AW-10, AW-13, AW-45, AW-49)', (
     rootId = s().nodes[0].id;
     a = s().addNode(rootId, 'A');
     b = s().addNode(a, 'B');
+    // „B“ hat einen Text und ist damit eine echte Frage (LB-11), kein Platzhalter
+    s().updateNode(b, { question: 'Frage B' });
     edgeA = s().edges.find((e) => e.target === a)!.id;
   });
 
@@ -151,7 +153,7 @@ describe('Auswertung im Store (AW-6, AW-8, AW-9, AW-10, AW-13, AW-45, AW-49)', (
   it('Löschen der ausgewerteten Frage setzt sie zurück (AW-13)', () => {
     s().oeffneAuswertung();
     s().setAuswertungFrage(a);
-    s().deleteNode(a);
+    s().deleteOption(s().edges.find((e) => e.target === a)!.id);
     expect(s().auswertungFrageId).toBeNull();
   });
 

@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import Canvas from '@/components/Canvas';
+import ErstStart from '@/components/ErstStart';
 import Toolbar from '@/components/Toolbar';
 import SidePanel from '@/components/SidePanel';
 import { AuswertungInhalt, AuswertungLeiste, Reiterleiste } from '@/components/Auswertung';
 import { useIstHandy } from '@/hooks/useIstHandy';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { autoSave, autoRestore } from '@/utils/localStorage';
+import { istErststart } from '@/utils/baum';
 
 export default function App() {
   const loadTree = useDecisionStore((s) => s.loadTree);
@@ -19,6 +21,11 @@ export default function App() {
   const passeReiterAn = useDecisionStore((s) => s.passeReiterAn);
   const bearbeitenOffen = useDecisionStore((s) => s.selectedNodeId !== null || s.selectedEdgeId !== null);
   const handy = useIstHandy();
+  // LB-62: Erststart, solange der Baum aus einer leeren Frage besteht; eine gewählte Frage bleibt im Baum,
+  // damit er beim Leeren des Textes nicht unter dem Cursor verschwindet
+  const erststart = useDecisionStore(
+    (s) => istErststart(s.nodes, s.edges) && s.selectedNodeId === null && s.selectedEdgeId === null,
+  );
 
   // AW-49: Wechselt die Fensterbreite über 768 px, folgt der Reiter dem Zustand offen/zu
   useEffect(() => {
@@ -41,7 +48,7 @@ export default function App() {
 
   return (
     <ReactFlowProvider>
-      <div className="flex flex-col h-screen w-screen overflow-hidden bg-neutral-925">
+      <div className="flex flex-col h-dvh w-screen overflow-hidden bg-neutral-925">
         <Toolbar />
         {handy && <Reiterleiste />}
         <div className="flex-1 min-h-0 relative flex">
@@ -54,7 +61,7 @@ export default function App() {
             inert={handy && reiter === 'auswertung'}
             className={`relative min-w-0 flex-1 ${handy && reiter === 'auswertung' ? 'pointer-events-none opacity-0' : ''}`}
           >
-            <Canvas />
+            {erststart ? <ErstStart /> : <Canvas />}
           </div>
           {handy ? (
             reiter === 'auswertung' && (

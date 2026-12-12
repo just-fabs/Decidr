@@ -1,5 +1,8 @@
 import type { DecisionEdge, DecisionNode } from '@/types';
-import { berechneWertung, formatWertung, frageText, optionName } from '@/utils/auswertung';
+import { berechneWertung, formatWertung, frageText, optionName, zahlDe } from '@/utils/auswertung';
+import { folgefragenIds, istPlatzhalter } from '@/utils/baum';
+
+export { folgefragenIds };
 
 /**
  * Wörter und kleine reine Helfer der Bedienung (Spec „Leichter bauen“, Abschnitte D, F, G, J).
@@ -33,31 +36,23 @@ export function kuerze(text: string, max = 40): string {
   return t.length <= max ? t : `${t.slice(0, max).trimEnd()}…`;
 }
 
-/** Alle Fragen hinter `id` (ohne `id` selbst), ohne Wiederholung. */
-export function folgefragenIds(id: string, edges: DecisionEdge[]): string[] {
-  const gesehen = new Set<string>([id]);
-  const ergebnis: string[] = [];
-  const stapel = [id];
-  while (stapel.length > 0) {
-    const aktuell = stapel.pop()!;
-    for (const e of edges) {
-      if (e.source === aktuell && !gesehen.has(e.target)) {
-        gesehen.add(e.target);
-        ergebnis.push(e.target);
-        stapel.push(e.target);
-      }
-    }
-  }
-  return ergebnis;
-}
-
-/** Löschfrage des Browser-Dialogs (Zuschnitt Schritt 1): Rot bleibt, der Dialog bleibt. */
+/** Löschfrage des Browser-Dialogs für „Frage löschen“ (Zuschnitt Schritt 2): Rot bleibt, der Dialog bleibt. */
 export function loeschFrage(node: DecisionNode, edges: DecisionEdge[]): string {
   const text = (node.data.question ?? '').trim();
   const name = text === '' ? 'Frage ohne Text' : `Frage „${kuerze(text)}“`;
   return folgefragenIds(node.id, edges).length > 0
     ? `${name} und alles dahinter löschen?`
     : `${name} löschen?`;
+}
+
+/** Löschfrage des Browser-Dialogs für „Option löschen“: nennt „alles dahinter“ nur, wenn es echte Fragen sind. */
+export function loeschOption(edge: DecisionEdge, nodes: DecisionNode[], edges: DecisionEdge[]): string {
+  const name = (edge.data?.label ?? '').trim();
+  const titel = name === '' ? 'Option ohne Namen' : `Option „${kuerze(name)}“`;
+  const dahinter = [edge.target, ...folgefragenIds(edge.target, edges)]
+    .map((id) => nodes.find((n) => n.id === id))
+    .filter((n): n is DecisionNode => !!n && !istPlatzhalter(n, nodes, edges));
+  return dahinter.length > 0 ? `${titel} und alles dahinter löschen?` : `${titel} löschen?`;
 }
 
 /** LB-68: Zeile unter der Überschrift der Leiste; bei der Wurzel `null`. */
@@ -84,7 +79,7 @@ export function wertungZeile(edge: DecisionEdge): { haupt: string; neben: string
   const w = berechneWertung(pros, cons);
   return {
     haupt: `Wertung dieser Option: ${formatWertung(w.gesamt)}`,
-    neben: `(dafür ${w.pro}, dagegen ${w.con})`,
+    neben: `(dafür ${zahlDe(w.pro)}, dagegen ${zahlDe(w.con)})`,
   };
 }
 
@@ -92,7 +87,11 @@ export const OHNE_ARGUMENTE =
   'Noch keine Argumente. In der Auswertung zählt die Option erst mit einem Argument.';
 
 /** LB-83: Name einer Frage für Vorlese-Programme. */
-export function frageAriaLabel(node: DecisionNode, edges: DecisionEdge[]): string {
+export function frageAriaLabel(node: DecisionNode, edges: DecisionEdge[], nodes: DecisionNode[] = []): string {
+  if (nodes.length > 0 && istPlatzhalter(node, nodes, edges)) {
+    const eingang = edges.find((e) => e.target === node.id);
+    return `Folgefrage nach ${eingang ? optionName(eingang) : 'Option ohne Namen'} anlegen`;
+  }
   const n = edges.filter((e) => e.source === node.id).length;
   return `Frage: ${frageText(node)}, ${n} ${n === 1 ? 'Option' : 'Optionen'}`;
 }
@@ -107,23 +106,32 @@ export function optionAriaLabel(edge: DecisionEdge): string {
 export const ROLLE_FRAGE = 'Frage';
 /** Wort für Vorlese-Programme statt „edge“ (LB-48, LB-83). */
 export const ROLLE_OPTION = 'Option';
+/** R10-K5: „+ Folgefrage“ ist noch keine Frage (LB-21), sondern etwas zum Anklicken. */
+export const ROLLE_PLATZHALTER = 'Knopf';
 
 /**
  * LB-83: Anzeige-Kopien der Fragen mit Namen und deutscher Rollenbeschreibung.
  * Nur für React Flow; gespeichert wird weiter das Original ohne diese Felder.
+ * R10-S1: Die Markierung im Baum (`selected`) kommt aus der Auswahl im Store, nicht aus dem Innenleben von React Flow.
  */
-export function anzeigeNodes(nodes: DecisionNode[], edges: DecisionEdge[]): DecisionNode[] {
+export function anzeigeNodes(
+  nodes: DecisionNode[],
+  edges: DecisionEdge[],
+  selectedNodeId: string | null = null,
+): DecisionNode[] {
   return nodes.map((n) => ({
     ...n,
-    ariaLabel: frageAriaLabel(n, edges),
-    domAttributes: { 'aria-roledescription': ROLLE_FRAGE },
+    selected: n.id === selectedNodeId,
+    ariaLabel: frageAriaLabel(n, edges, nodes),
+    domAttributes: { 'aria-roledescription': istPlatzhalter(n, nodes, edges) ? ROLLE_PLATZHALTER : ROLLE_FRAGE },
   }));
 }
 
 /** LB-83: wie `anzeigeNodes`, für die Optionen. */
-export function anzeigeEdges(edges: DecisionEdge[]): DecisionEdge[] {
+export function anzeigeEdges(edges: DecisionEdge[], selectedEdgeId: string | null = null): DecisionEdge[] {
   return edges.map((e) => ({
     ...e,
+    selected: e.id === selectedEdgeId,
     ariaLabel: optionAriaLabel(e),
     domAttributes: { 'aria-roledescription': ROLLE_OPTION },
   }));

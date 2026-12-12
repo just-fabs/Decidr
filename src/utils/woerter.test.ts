@@ -194,16 +194,31 @@ describe('Farben (LB-53, F1 = A)', () => {
 });
 
 describe('Anzeige-Kopien für React Flow (LB-48, LB-83)', () => {
-  const nodes = [node('a', 'Wo?'), node('b', '')];
-  const edges = [edge('e1', 'a', 'b', 'Tailnet')];
+  const nodes = [node('a', 'Wo?'), node('b', ''), node('c', '')];
+  const edges = [edge('e1', 'a', 'b', 'Tailnet'), edge('e2', 'b', 'c', 'Weiter')];
 
   it('Fragen: deutscher Name und Rolle „Frage“, Original unverändert', () => {
     const kopie = anzeigeNodes(nodes, edges);
     expect(kopie[0].ariaLabel).toBe('Frage: Wo?, 1 Option');
-    expect(kopie[1].ariaLabel).toBe('Frage: Frage ohne Text, 0 Optionen');
-    for (const k of kopie) expect(k.domAttributes).toEqual({ 'aria-roledescription': 'Frage' });
+    expect(kopie[1].ariaLabel).toBe('Frage: Frage ohne Text, 1 Option');
+    // LB-83: Platzhalter „Folgefrage nach {Name} anlegen“
+    expect(kopie[2].ariaLabel).toBe('Folgefrage nach Weiter anlegen');
+    expect(kopie[0].domAttributes).toEqual({ 'aria-roledescription': 'Frage' });
+    expect(kopie[1].domAttributes).toEqual({ 'aria-roledescription': 'Frage' });
+    // R10-K5: „+ Folgefrage“ ist noch keine Frage und wird nicht als „Frage“ vorgelesen
+    expect(kopie[2].domAttributes).toEqual({ 'aria-roledescription': 'Knopf' });
     expect(nodes[0]).not.toHaveProperty('ariaLabel');
     expect(nodes[0]).not.toHaveProperty('domAttributes');
+  });
+
+  it('Markierung kommt aus der Auswahl im Store (R10-S1): genau die gewählte Frage bzw. Option', () => {
+    expect(anzeigeNodes(nodes, edges, 'b').map((k) => k.selected)).toEqual([false, true, false]);
+    expect(anzeigeNodes(nodes, edges).map((k) => k.selected)).toEqual([false, false, false]);
+    expect(anzeigeEdges(edges, 'e2').map((k) => k.selected)).toEqual([false, true]);
+    expect(anzeigeEdges(edges).map((k) => k.selected)).toEqual([false, false]);
+    // eine alte Markierung im Original zählt nicht
+    const alt = nodes.map((n) => ({ ...n, selected: true }));
+    expect(anzeigeNodes(alt, edges, null).map((k) => k.selected)).toEqual([false, false, false]);
   });
 
   it('Optionen: deutscher Name und Rolle „Option“, Original unverändert', () => {

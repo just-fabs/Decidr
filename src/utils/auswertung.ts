@@ -1,4 +1,7 @@
 import type { DecisionNode, DecisionEdge, ProConItem } from '@/types';
+import { istPlatzhalter, wurzelId } from '@/utils/baum';
+
+export { wurzelId };
 
 /**
  * Auswertung auf einen Blick (Spec AW-14 bis AW-29).
@@ -28,9 +31,14 @@ export function berechneWertung(
   return { pro, con, gesamt: pro - con, bewertet: pro > 0 || con > 0 };
 }
 
+/** R9-K3: Zahlen deutsch geschrieben („2,5“), überall gleich. */
+export function zahlDe(zahl: number): string {
+  return zahl.toLocaleString('de-DE');
+}
+
 /** AW-17: „+3“, „0“, „-1“ (wie am Weg). */
 export function formatWertung(wert: number): string {
-  return `${wert > 0 ? '+' : ''}${wert}`;
+  return `${wert > 0 ? '+' : ''}${zahlDe(wert)}`;
 }
 
 export type Marke = 'vorne' | 'gleichstand' | null;
@@ -86,12 +94,6 @@ export function frageText(node: DecisionNode): string {
   return text === '' ? FRAGE_OHNE : text;
 }
 
-/** AW-9: Wurzel = erste Frage in `nodes` ohne eingehenden Weg. */
-export function wurzelId(nodes: DecisionNode[], edges: DecisionEdge[]): string | null {
-  const root = nodes.find((n) => !edges.some((e) => e.target === n.id));
-  return root?.id ?? nodes[0]?.id ?? null;
-}
-
 /** AW-11: Fragen mit mindestens einer Option in Baum-Reihenfolge (Wurzel zuerst, Tiefe zuerst,
  *  Geschwister in der Reihenfolge von `edges`); dazu `extraId`, falls ohne Option. */
 export function fragenListe(
@@ -137,7 +139,9 @@ export function startFrageId(args: {
   letzteFrageId: string | null;
 }): string | null {
   const { nodes, edges, selectedNodeId, selectedEdgeId, letzteFrageId } = args;
-  if (selectedNodeId && nodes.some((n) => n.id === selectedNodeId)) return selectedNodeId;
+  // LB-20/21: Ein Platzhalter ist noch keine Frage und wird nicht ausgewertet
+  const gewaehlt = selectedNodeId ? nodes.find((n) => n.id === selectedNodeId) : undefined;
+  if (gewaehlt && !istPlatzhalter(gewaehlt, nodes, edges)) return gewaehlt.id;
   if (selectedEdgeId) {
     const edge = edges.find((e) => e.id === selectedEdgeId);
     if (edge && nodes.some((n) => n.id === edge.source)) return edge.source;

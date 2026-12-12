@@ -130,6 +130,16 @@ export interface DecisionStore {
   /** gewählter Reiter am Handy (AW-42 bis AW-45) */
   reiter: AuswertungReiter;
 
+  // Anzeige-Zustand der Bedienung (nie in Datei oder Auto-Save, LB-90)
+  /** Wer als Nächstes den Fokus bekommen soll: das erste Feld der Leiste oder „+ Option hinzufügen“ der Frage */
+  fokus: { id: string; ziel: 'feld' | 'optionKnopf' } | null;
+  /** zählt hoch, wenn der Baum ganz gezeigt werden soll: Laden, Neu, Verlassen des Erststarts (L4) */
+  einpassen: number;
+  /** Option, die nach dem Anlegen sichtbar sein soll (LB-8) */
+  zeigeOption: string | null;
+  /** LB-74: von welcher Frage aus die gewählte Option angelegt wurde */
+  optionAngelegtVon: { edgeId: string; frageId: string } | null;
+
   // Actions - Tree
   setTitle: (title: string) => void;
   setViewMode: (mode: ViewMode) => void;
@@ -137,7 +147,12 @@ export interface DecisionStore {
   // Actions - Nodes
   addNode: (parentNodeId: string | null, edgeLabel?: string) => string;
   updateNode: (id: string, data: Partial<DecisionNodeData>) => void;
-  deleteNode: (id: string) => void;
+  /** LB-3: legt eine Option mit Platzhalter an und wählt sie */
+  addOption: (frageId: string) => { edgeId: string; nodeId: string };
+  /** LB-22: löscht die Option, ihr Ziel und alles dahinter */
+  deleteOption: (edgeId: string) => void;
+  /** LB-23: löscht die Frage und alles dahinter; die Frage bleibt als Platzhalter */
+  deleteQuestion: (nodeId: string) => void;
   setNodes: (nodes: DecisionNode[]) => void;
 
   // Actions - Edges
@@ -160,5 +175,10 @@ export interface DecisionStore {
   // Actions - File
   newTree: () => void;
   loadTree: (file: DecisionFileSchema) => void;
+  /** LB-64: erster Start, Text wird zur Wurzelfrage; `false` bei leerem Text */
+  legeFrageAn: (text: string) => boolean;
+  fordereFokus: (id: string, ziel?: 'feld' | 'optionKnopf') => void;
+  fokusErledigt: () => void;
+  sichtErledigt: () => void;
   toFileSchema: () => DecisionFileSchema;
 }
