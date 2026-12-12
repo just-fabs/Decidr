@@ -140,6 +140,30 @@ describe('Vorne, Gleichstand, zu wenig bewertet (AW-22 bis AW-24, AW-38)', () =>
     expect(a.optionen.map((o) => o.marke)).toEqual(['vorne', null, null]);
   });
 
+  it('unbewertete Option rutscht bei Spitzenwertung 0 nicht nach vorne (R3-S1)', () => {
+    // Zwei bewertete Optionen mit Wertung 0 (dafür 2, dagegen 2) und eine unbewertete (ebenfalls rechnerisch 0).
+    const e = [edge('u', 'r', 'a', 'U'), edge('x', 'r', 'b', 'X', [2], [2]), edge('y', 'r', 'c', 'Y', [1], [1])];
+    const a = auswerten('r', e);
+    expect(a.optionen.map((o) => o.bewertet)).toEqual([true, true, false]);
+    // Gleichstand nur zwischen den beiden bewerteten, die unbewertete trägt keine Marke
+    expect(a.gleichstand).toBe(true);
+    expect(a.optionen.map((o) => [o.edgeId, o.marke])).toEqual([
+      ['x', 'gleichstand'],
+      ['y', 'gleichstand'],
+      ['u', null],
+    ]);
+    expect(a.satz?.kopf).toBe('Gleichstand: X und Y haben beide 0.');
+  });
+
+  it('unbewertete Option mit Wertung 0 liegt nie vorne, auch wenn die bewertete darunter liegt (R3-S1)', () => {
+    const e = [edge('u', 'r', 'a', 'U'), edge('x', 'r', 'b', 'X', [1], [2]), edge('y', 'r', 'c', 'Y', [1], [3])];
+    const a = auswerten('r', e);
+    expect(a.vorneEdgeId).toBe('x');
+    expect(a.optionen.map((o) => o.edgeId)).toEqual(['x', 'y', 'u']);
+    expect(a.optionen.find((o) => o.edgeId === 'u')?.marke).toBeNull();
+    expect(markierterWegId('r', e)).toBe('x');
+  });
+
   it('weniger als zwei bewertete Optionen: kein Satz, keine Marke, keine Markierung (AW-24, AW-38)', () => {
     const e = [edge('x', 'r', 'a', 'X', [3]), edge('y', 'r', 'b', 'Y'), edge('z', 'r', 'c', 'Z')];
     const a = auswerten('r', e);
