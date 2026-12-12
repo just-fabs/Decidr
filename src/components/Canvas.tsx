@@ -20,6 +20,9 @@ import { useAutoLayout } from '@/hooks/useAutoLayout';
 import type { DecisionNode, DecisionEdge, DecisionNodeData } from '@/types';
 import { NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
 
+// Unten bleibt Platz für die Übersichtskarte (150 px + Rand), damit sie nach „Einpassen“ keine Frage verdeckt.
+const FIT_OPTIONS = { padding: { top: 0.2, left: 0.2, right: 0.2, bottom: '180px' } } as const;
+
 const nodeTypes = { decision: DecisionNodeComponent };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const edgeTypes = { decision: DecisionEdgeComponent } as any;
@@ -58,7 +61,7 @@ export default function Canvas() {
       setNodes(layoutedNodes);
 
       requestAnimationFrame(() => {
-        fitView({ padding: 0.2, duration: 300 });
+        fitView({ ...FIT_OPTIONS, duration: 300 });
         isLayoutingRef.current = false;
       });
     }
@@ -108,7 +111,7 @@ export default function Canvas() {
         defaultEdgeOptions={{ type: 'decision' }}
         onPaneClick={clearSelection}
         fitView
-        fitViewOptions={{ padding: 0.2 }}
+        fitViewOptions={FIT_OPTIONS}
         minZoom={0.1}
         maxZoom={2}
         proOptions={{ hideAttribution: true }}
@@ -122,6 +125,7 @@ export default function Canvas() {
         />
         <Controls
           showInteractive={false}
+          fitViewOptions={FIT_OPTIONS}
           position="bottom-left"
         />
         <MiniMap
