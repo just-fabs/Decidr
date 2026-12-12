@@ -9,7 +9,9 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:single": "tsc -b && vite build --config vite.config.single.ts",
+    "check:single": "node scripts/check-single.mjs"
   },
   "dependencies": {
     "@dagrejs/dagre": "^2.0.4",
@@ -35,6 +37,7 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.48.0",
     "vite": "^7.3.1",
+    "vite-plugin-singlefile": "2.3.1",
     "vitest": "^5.1.2"
   }
 }
