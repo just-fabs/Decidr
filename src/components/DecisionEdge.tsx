@@ -8,7 +8,7 @@ import {
 import { HelpCircle, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import type { DecisionEdgeData } from '@/types';
-import { berechneWertung, markierterWegId, wirksameFrageId } from '@/utils/auswertung';
+import { NAME_OHNE, berechneWertung, markierterWegId, wirksameFrageId } from '@/utils/auswertung';
 import { NODE_COLORS, NODE_COLOR_COUNT } from '@/types';
 
 type DecisionEdgeType = Edge<DecisionEdgeData, 'decision'>;
@@ -81,7 +81,10 @@ function DecisionEdgeComponent({
   // Edge path routes through the label position
   const edgePath = twoSegmentPath(sourceX, sourceY, labelX, labelY, targetX, targetY);
 
-  const label = data?.label || '';
+  // LB-5: Eine Option ohne Namen trägt die Beschriftung „Option ohne Namen“
+  const echterName = (data?.label ?? '').trim();
+  const label = echterName === '' ? NAME_OHNE : data?.label ?? '';
+  const namenlos = echterName === '';
   const reasoning = data?.reasoning || '';
   const pros = data?.pros || [];
   const cons = data?.cons || [];
@@ -95,9 +98,7 @@ function DecisionEdgeComponent({
     ? '#d4d4d4'
     : markiert
       ? '#f97316'
-      : targetColorIndex !== 0
-      ? targetColor.hex
-      : '#737373';
+      : targetColor.linie;
 
   // Label background classes
   const labelBgClasses = selected
@@ -204,7 +205,7 @@ function DecisionEdgeComponent({
       />
 
       {/* Edge label */}
-      {label && (
+      {
         <foreignObject
           x={labelX - labelWidth / 2}
           y={labelY - labelHeight / 2}
@@ -224,7 +225,7 @@ function DecisionEdgeComponent({
                 className={`text-xs font-medium px-2.5 py-1 rounded-full transition-colors duration-200 inline-flex items-center gap-1.5 whitespace-nowrap ${labelBgClasses}`}
               >
                 {markiert && <VorneMarke />}
-                {label}
+                {namenlos ? <span className="italic text-aw-grau">{label}</span> : label}
                 {viewMode === 'normal' && hasScore && (
                   <span
                     className={`font-bold ${
@@ -257,7 +258,7 @@ function DecisionEdgeComponent({
                 {/* Header with label + tooltip */}
                 <div className="flex items-center gap-1.5 font-medium">
                   {markiert && <VorneMarke />}
-                  <span className="truncate">{label}</span>
+                  <span className={`truncate ${namenlos ? 'italic text-aw-grau' : ''}`}>{label}</span>
                   {reasoning && (
                     <span
                       className="shrink-0"
@@ -280,7 +281,7 @@ function DecisionEdgeComponent({
                       </div>
                     ))}
                     <div className="text-right text-neutral-300 font-medium">
-                      Summe: +{proSum}
+                      dafür {proSum}
                     </div>
                   </div>
                 )}
@@ -296,7 +297,7 @@ function DecisionEdgeComponent({
                       </div>
                     ))}
                     <div className="text-right text-neutral-300 font-medium">
-                      Summe: -{conSum}
+                      dagegen {conSum}
                     </div>
                   </div>
                 )}
@@ -304,7 +305,7 @@ function DecisionEdgeComponent({
                 {/* Total score */}
                 {hasScore && (
                   <div className="flex items-center justify-between border-t border-neutral-600/50 mt-1.5 pt-1.5">
-                    <span className="text-neutral-400 font-medium">Gesamt:</span>
+                    <span className="text-neutral-400 font-medium">Wertung</span>
                     <span
                       className={`font-bold ${
                         totalScore > 0
@@ -323,7 +324,7 @@ function DecisionEdgeComponent({
             )}
           </div>
         </foreignObject>
-      )}
+      }
 
       {/* Tooltip via portal (renders outside SVG for reliable display) */}
       {tooltipPos &&

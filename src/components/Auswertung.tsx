@@ -222,7 +222,7 @@ export function AuswertungInhalt({ handy }: { handy: boolean }) {
 
       {/* AW-34 */}
       <p className="rounded-md bg-aw-feld p-3 text-[13px] leading-snug text-aw-grau">
-        So wird gerechnet: Sterne dafür minus Sterne dagegen. Das ist dieselbe Zahl wie am Weg im Baum.
+        So wird gerechnet: leicht zählt 1, mittel 2, stark 3 Punkte. Punkte dafür minus Punkte dagegen. Das ist dieselbe Zahl wie an der Option im Baum.
       </p>
     </div>
   );

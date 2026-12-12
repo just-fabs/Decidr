@@ -74,7 +74,7 @@ describe('Auswertung: Leiste und Inhalt', () => {
     const select = host.querySelector('select')!;
     expect(host.querySelector(`label[for="${select.id}"]`)?.textContent).toBe('Frage');
     expect([...host.querySelectorAll('button')].some((b) => b.textContent === 'Im Baum zeigen')).toBe(true);
-    expect(host.textContent).toContain('So wird gerechnet: Sterne dafür minus Sterne dagegen.');
+    expect(host.textContent).toContain('So wird gerechnet: leicht zählt 1, mittel 2, stark 3 Punkte. Punkte dafür minus Punkte dagegen.');
   });
 
   it('Leiste: aside mit Überschrift, Schließen-Knopf mit Namen (AW-5, AW-52)', () => {
@@ -124,7 +124,7 @@ describe('Auswertung: Kopfleisten-Knopf und Reiter', () => {
   it('Symbol-Knöpfe der Kopfleiste haben Namen für Screenreader', () => {
     render(<Toolbar />);
     const namen = [...host.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent);
-    for (const n of ['Simpel', 'Normal', 'Detail', 'Neu', 'Laden', 'Speichern']) expect(namen).toContain(n);
+    for (const n of ['Kurz', 'Normal', 'Alles', 'Neu', 'Laden', 'Speichern']) expect(namen).toContain(n);
   });
 
   it('Reiterleiste: tablist, aria-selected, Pfeiltasten wechseln (AW-56)', () => {

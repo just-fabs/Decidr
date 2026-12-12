@@ -19,6 +19,10 @@
   --color-aw-wertung: #fb923c;
   --color-aw-dagegen: #8a8a8a;
   --color-aw-spur: #2a2a2a;
+
+  /* Leiste „Leichter bauen“ (LB-71): Rahmen ≥ 3 : 1, Platzhalter ≥ 4,5 : 1 */
+  --color-lb-rahmen: #7a7a7a;
+  --color-lb-platzhalter: #9a9a9a;
 }
 
 html, body, #root {
@@ -75,11 +79,11 @@ body {
 .field-textarea {
   width: 100%;
   background-color: #262626;
-  border: 1px solid #404040;
-  border-radius: 0.5rem;
+  border: 1px solid #7a7a7a;
+  border-radius: 6px;
   padding: 0.5rem 0.75rem;
   color: #e5e5e5;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   resize: vertical;
   outline: none;
@@ -88,21 +92,22 @@ body {
 
 .field-textarea:focus {
   border-color: #d4d4d4;
-  box-shadow: 0 0 0 2px rgba(212, 212, 212, 0.15);
+  outline: 2px solid #f5f5f5;
+  outline-offset: 2px;
 }
 
 .field-textarea::placeholder {
-  color: #737373;
+  color: #9a9a9a;
 }
 
 .field-input {
   width: 100%;
   background-color: #262626;
-  border: 1px solid #404040;
-  border-radius: 0.5rem;
+  border: 1px solid #7a7a7a;
+  border-radius: 6px;
   padding: 0.5rem 0.75rem;
   color: #e5e5e5;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -110,15 +115,24 @@ body {
 
 .field-input:focus {
   border-color: #d4d4d4;
-  box-shadow: 0 0 0 2px rgba(212, 212, 212, 0.15);
+  outline: 2px solid #f5f5f5;
+  outline-offset: 2px;
 }
 
 .field-input::placeholder {
-  color: #737373;
+  color: #9a9a9a;
 }
 
 /* AW-57: Fokus-Ring der neuen Bedienelemente */
 .aw-fokus:focus-visible {
   outline: 2px solid #f5f5f5;
   outline-offset: 2px;
+}
+
+/* LB-70: Feldname als <label>, 12 px, 600, normale Schreibung */
+.lb-feldname {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b4b4b4;
 }

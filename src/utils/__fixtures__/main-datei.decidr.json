@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "title": "Wo soll es laufen?",
+  "createdAt": "2026-12-11T10:00:00.000Z",
+  "updatedAt": "2026-12-11T10:00:00.000Z",
+  "nodes": [
+    {
+      "id": "node_1797075367941_xp92ar8",
+      "type": "decision",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "question": "Wo soll Decidr laufen?",
+        "remark": "Heute nur am Pi",
+        "colorIndex": 1
+      }
+    },
+    {
+      "id": "node_1797075367942_jgint2h",
+      "type": "decision",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "question": "Welche Adresse?",
+        "remark": "",
+        "colorIndex": 2
+      }
+    },
+    {
+      "id": "node_1797075367942_d330rqd",
+      "type": "decision",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "question": "Neue Frage",
+        "remark": ""
+      }
+    },
+    {
+      "id": "node_1797075367942_axku8v9",
+      "type": "decision",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "question": "Neue Frage",
+        "remark": "",
+        "colorIndex": 3
+      }
+    },
+    {
+      "id": "node_1797075367942_awtwvse",
+      "type": "decision",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "question": "Neue Frage",
+        "remark": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_1797075367942_1bl88xi",
+      "source": "node_1797075367941_xp92ar8",
+      "target": "node_1797075367942_jgint2h",
+      "type": "decision",
+      "data": {
+        "label": "Tailnet",
+        "reasoning": "Läuft schon",
+        "pros": [
+          {
+            "id": "p1",
+            "text": "Bequem",
+            "weight": 3
+          },
+          {
+            "id": "p2",
+            "text": "Sicher",
+            "weight": 2
+          }
+        ],
+        "cons": [
+          {
+            "id": "c1",
+            "text": "Aufwand",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "edge_1797075367942_n6yjgzj",
+      "source": "node_1797075367941_xp92ar8",
+      "target": "node_1797075367942_d330rqd",
+      "type": "decision",
+      "data": {
+        "label": "Nur lokal",
+        "reasoning": "",
+        "pros": [
+          {
+            "id": "p3",
+            "text": "Einfach",
+            "weight": 2
+          }
+        ],
+        "cons": [
+          {
+            "id": "c2",
+            "text": "Nur am Schreibtisch",
+            "weight": 2
+          }
+        ],
+        "labelOffsetX": 12,
+        "labelOffsetY": -4
+      }
+    },
+    {
+      "id": "edge_1797075367942_cs69e10",
+      "source": "node_1797075367941_xp92ar8",
+      "target": "node_1797075367942_axku8v9",
+      "type": "decision",
+      "data": {
+        "label": "Netlify",
+        "reasoning": "",
+        "pros": [
+          {
+            "id": "p4",
+            "text": "Überall",
+            "weight": 1
+          }
+        ],
+        "cons": [
+          {
+            "id": "c3",
+            "text": "Kosten",
+            "weight": 3
+          },
+          {
+            "id": "c4",
+            "text": "Fremde Server",
+            "weight": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "edge_1797075367942_y3ajcif",
+      "source": "node_1797075367942_jgint2h",
+      "target": "node_1797075367942_awtwvse",
+      "type": "decision",
+      "data": {
+        "label": "",
+        "reasoning": "",
+        "pros": [],
+        "cons": []
+      }
+    }
+  ]
+}

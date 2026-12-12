@@ -76,7 +76,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => ({
 
   setViewMode: (viewMode) => set({ viewMode }),
 
-  addNode: (parentNodeId, edgeLabel = 'Alternative') => {
+  addNode: (parentNodeId, edgeLabel = '') => {
     const state = get();
     const newId = createId();
     const newNode = createDefaultNode(newId);

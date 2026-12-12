@@ -1,0 +1,69 @@
+import { useRef, type KeyboardEvent } from 'react';
+import { GEWICHT_STUFEN, eigenerWertText, gewichtName } from '@/utils/woerter';
+
+/**
+ * LB-34, LB-34a, LB-34b, LB-85: Gewicht als Schalter leicht / mittel / stark.
+ * Gespeichert wird weiter die Zahl 1, 2 oder 3 (LB-93).
+ */
+export default function GewichtSchalter({
+  weight,
+  argumentText,
+  onChange,
+}: {
+  weight: number;
+  argumentText: string;
+  onChange: (weight: number) => void;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const aktuell = gewichtName(weight);
+  const eigener = eigenerWertText(weight);
+  const name = argumentText.trim() === '' ? 'Gewicht von Argument ohne Text' : `Gewicht von „${argumentText.trim()}“`;
+
+  // Roving tabindex: das gewählte Feld ist per Tab erreichbar, sonst das erste
+  const tabIndexVon = (wert: number) => (aktuell ? (wert === weight ? 0 : -1) : wert === 1 ? 0 : -1);
+
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const n = GEWICHT_STUFEN.length;
+    const ziel = (index + (e.key === 'ArrowRight' ? 1 : n - 1)) % n;
+    onChange(GEWICHT_STUFEN[ziel].wert);
+    refs.current[ziel]?.focus();
+  };
+
+  return (
+    <div className="flex shrink-0 flex-col items-start gap-1">
+      <div
+        role="radiogroup"
+        aria-label={name}
+        className="flex h-11 overflow-hidden rounded-md border border-lb-rahmen bg-aw-feld md:h-8"
+      >
+        {GEWICHT_STUFEN.map((stufe, index) => {
+          const gewaehlt = stufe.wert === weight;
+          return (
+            <button
+              key={stufe.wert}
+              ref={(el) => {
+                refs.current[index] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={gewaehlt}
+              tabIndex={tabIndexVon(stufe.wert)}
+              onClick={() => onChange(stufe.wert)}
+              onKeyDown={(e) => onKeyDown(e, index)}
+              className={`aw-fokus min-w-[3.25rem] flex-1 px-2 text-xs ${
+                gewaehlt
+                  ? 'border-2 border-[#d4d4d4] bg-aw-reiter font-bold text-aw-text'
+                  : 'font-normal text-aw-grau hover:bg-aw-gedrueckt'
+              }`}
+            >
+              {stufe.name}
+            </button>
+          );
+        })}
+      </div>
+      {eigener && <span className="text-xs text-aw-grau">{eigener}</span>}
+    </div>
+  );
+}

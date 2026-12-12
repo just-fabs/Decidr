@@ -1,0 +1,71 @@
+{
+  "node_1797075367941_xp92ar8": {
+    "frageId": "node_1797075367941_xp92ar8",
+    "optionen": [
+      {
+        "edgeId": "edge_1797075367942_1bl88xi",
+        "zielId": "node_1797075367942_jgint2h",
+        "name": "Tailnet",
+        "pro": 5,
+        "con": 1,
+        "wertung": 4,
+        "bewertet": true,
+        "marke": "vorne",
+        "proProzent": 41.66666666666667,
+        "conProzent": 8.333333333333332
+      },
+      {
+        "edgeId": "edge_1797075367942_n6yjgzj",
+        "zielId": "node_1797075367942_d330rqd",
+        "name": "Nur lokal",
+        "pro": 2,
+        "con": 2,
+        "wertung": 0,
+        "bewertet": true,
+        "marke": null,
+        "proProzent": 16.666666666666664,
+        "conProzent": 16.666666666666664
+      },
+      {
+        "edgeId": "edge_1797075367942_cs69e10",
+        "zielId": "node_1797075367942_axku8v9",
+        "name": "Netlify",
+        "pro": 1,
+        "con": 6,
+        "wertung": -5,
+        "bewertet": true,
+        "marke": null,
+        "proProzent": 8.333333333333332,
+        "conProzent": 50
+      }
+    ],
+    "vorneEdgeId": "edge_1797075367942_1bl88xi",
+    "gleichstand": false,
+    "satz": {
+      "kopf": "Tailnet liegt vorne, 4 Punkte vor Nur lokal.",
+      "zusatz": "Deutlich. Ein einzelnes Argument dreht das Ergebnis nicht."
+    },
+    "leertext": null
+  },
+  "node_1797075367942_jgint2h": {
+    "frageId": "node_1797075367942_jgint2h",
+    "optionen": [
+      {
+        "edgeId": "edge_1797075367942_y3ajcif",
+        "zielId": "node_1797075367942_awtwvse",
+        "name": "Option ohne Namen",
+        "pro": 0,
+        "con": 0,
+        "wertung": 0,
+        "bewertet": false,
+        "marke": null,
+        "proProzent": 0,
+        "conProzent": 0
+      }
+    ],
+    "vorneEdgeId": null,
+    "gleichstand": false,
+    "satz": null,
+    "leertext": "eine-option"
+  }
+}

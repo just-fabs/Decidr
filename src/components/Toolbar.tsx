@@ -66,7 +66,8 @@ export default function Toolbar() {
             focus:ring-1 focus:ring-neutral-400/50 rounded px-1.5 py-0.5
             transition-all
           "
-          placeholder="Titel der Entscheidung..."
+          placeholder="Titel der Entscheidung"
+          aria-label="Titel der Entscheidung"
         />
       </div>
 

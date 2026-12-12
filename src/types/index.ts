@@ -15,42 +15,55 @@ export interface DecisionNodeData {
   [key: string]: unknown;
 }
 
+/**
+ * LB-53 (F1 = A): Farben der Frage. `colorIndex` 0 bis 3 bleibt wie in jeder alten Datei;
+ * nur die Werte ändern sich. Was früher Blau war (Index 1), wird als Hellgrau gezeigt.
+ * `feld`: Farbfeld im Editor, `flaeche`: Fläche der Karte, `linie`: Linie des Wegs.
+ */
 export const NODE_COLORS = [
   {
-    name: 'Standard',
-    bg: 'bg-neutral-800/95',
+    name: 'Grau',
+    bg: 'bg-[#262626]',
     headerRoot: 'bg-neutral-500/20',
     headerChild: 'bg-neutral-700/30',
     border: 'border-neutral-600/50',
-    swatch: 'bg-neutral-600',
-    hex: '#404040',
+    swatch: 'bg-[#737373]',
+    feld: '#737373',
+    flaeche: '#262626',
+    linie: '#737373',
   },
   {
-    name: 'Blau',
-    bg: 'bg-blue-900/95',
-    headerRoot: 'bg-blue-500/20',
-    headerChild: 'bg-blue-700/30',
-    border: 'border-blue-600/50',
-    swatch: 'bg-blue-500',
-    hex: '#1e3a8a',
+    name: 'Hellgrau',
+    bg: 'bg-[#3a3a3a]',
+    headerRoot: 'bg-neutral-300/15',
+    headerChild: 'bg-neutral-300/10',
+    border: 'border-neutral-400/50',
+    swatch: 'bg-[#a3a3a3]',
+    feld: '#a3a3a3',
+    flaeche: '#3a3a3a',
+    linie: '#a3a3a3',
   },
   {
     name: 'Grün',
-    bg: 'bg-emerald-900/95',
+    bg: 'bg-[#064e3b]',
     headerRoot: 'bg-emerald-500/20',
     headerChild: 'bg-emerald-700/30',
     border: 'border-emerald-600/50',
-    swatch: 'bg-emerald-500',
-    hex: '#064e3b',
+    swatch: 'bg-[#10b981]',
+    feld: '#10b981',
+    flaeche: '#064e3b',
+    linie: '#10b981',
   },
   {
     name: 'Gelb',
-    bg: 'bg-amber-900/90',
+    bg: 'bg-[#78350f]',
     headerRoot: 'bg-amber-500/20',
     headerChild: 'bg-amber-700/30',
     border: 'border-amber-600/50',
-    swatch: 'bg-amber-500',
-    hex: '#78350f',
+    swatch: 'bg-[#f59e0b]',
+    feld: '#f59e0b',
+    flaeche: '#78350f',
+    linie: '#f59e0b',
   },
 ] as const;
 

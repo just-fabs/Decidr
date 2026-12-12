@@ -1,0 +1,129 @@
+import type { DecisionEdge, DecisionNode } from '@/types';
+import { berechneWertung, formatWertung, frageText, optionName } from '@/utils/auswertung';
+
+/**
+ * Wörter und kleine reine Helfer der Bedienung (Spec „Leichter bauen“, Abschnitte D, F, G, J).
+ * Nichts davon wird gespeichert.
+ */
+
+/** LB-34: leicht = 1, mittel = 2, stark = 3. Gespeichert wird weiter die Zahl (LB-93). */
+export const GEWICHT_STUFEN = [
+  { wert: 1, name: 'leicht' },
+  { wert: 2, name: 'mittel' },
+  { wert: 3, name: 'stark' },
+] as const;
+
+export type GewichtName = (typeof GEWICHT_STUFEN)[number]['name'];
+
+/** Name zum gespeicherten Gewicht; `null` bei jedem anderen Wert (LB-34a: 0, 4, 2,5, fehlt). */
+export function gewichtName(weight: unknown): GewichtName | null {
+  return GEWICHT_STUFEN.find((s) => s.wert === weight)?.name ?? null;
+}
+
+/** LB-34a: Text neben dem Schalter bei einem Wert außerhalb 1 bis 3; sonst `null`. */
+export function eigenerWertText(weight: unknown): string | null {
+  if (gewichtName(weight) !== null) return null;
+  return `eigener Wert ${typeof weight === 'number' || typeof weight === 'string' ? weight : 'fehlt'}`;
+}
+
+/** Kürzt auf `max` Zeichen mit „…“ (LB-27). */
+export function kuerze(text: string, max = 40): string {
+  const t = text.trim();
+  return t.length <= max ? t : `${t.slice(0, max).trimEnd()}…`;
+}
+
+/** Alle Fragen hinter `id` (ohne `id` selbst), ohne Wiederholung. */
+export function folgefragenIds(id: string, edges: DecisionEdge[]): string[] {
+  const gesehen = new Set<string>([id]);
+  const ergebnis: string[] = [];
+  const stapel = [id];
+  while (stapel.length > 0) {
+    const aktuell = stapel.pop()!;
+    for (const e of edges) {
+      if (e.source === aktuell && !gesehen.has(e.target)) {
+        gesehen.add(e.target);
+        ergebnis.push(e.target);
+        stapel.push(e.target);
+      }
+    }
+  }
+  return ergebnis;
+}
+
+/** Löschfrage des Browser-Dialogs (Zuschnitt Schritt 1): Rot bleibt, der Dialog bleibt. */
+export function loeschFrage(node: DecisionNode, edges: DecisionEdge[]): string {
+  const text = (node.data.question ?? '').trim();
+  const name = text === '' ? 'Frage ohne Text' : `Frage „${kuerze(text)}“`;
+  return folgefragenIds(node.id, edges).length > 0
+    ? `${name} und alles dahinter löschen?`
+    : `${name} löschen?`;
+}
+
+/** LB-68: Zeile unter der Überschrift der Leiste; bei der Wurzel `null`. */
+export function bezugFrage(node: DecisionNode, edges: DecisionEdge[]): string | null {
+  const eingang = edges.find((e) => e.target === node.id);
+  if (!eingang) return null;
+  const name = (eingang.data?.label ?? '').trim();
+  return name === '' ? 'nach der Option ohne Namen' : `nach der Option „${kuerze(name)}“`;
+}
+
+/** LB-68: Bezug einer Option: die Frage, von der sie ausgeht. */
+export function bezugOption(edge: DecisionEdge, nodes: DecisionNode[]): string | null {
+  const quelle = nodes.find((n) => n.id === edge.source);
+  if (!quelle) return null;
+  const text = (quelle.data.question ?? '').trim();
+  return text === '' ? 'zur Frage ohne Text' : `zur Frage „${kuerze(text)}“`;
+}
+
+/** LB-34c: „Wertung dieser Option“, getrennt in Haupt- und Nebenteil. */
+export function wertungZeile(edge: DecisionEdge): { haupt: string; neben: string } | null {
+  const pros = edge.data?.pros ?? [];
+  const cons = edge.data?.cons ?? [];
+  if (pros.length === 0 && cons.length === 0) return null;
+  const w = berechneWertung(pros, cons);
+  return {
+    haupt: `Wertung dieser Option: ${formatWertung(w.gesamt)}`,
+    neben: `(dafür ${w.pro}, dagegen ${w.con})`,
+  };
+}
+
+export const OHNE_ARGUMENTE =
+  'Noch keine Argumente. In der Auswertung zählt die Option erst mit einem Argument.';
+
+/** LB-83: Name einer Frage für Vorlese-Programme. */
+export function frageAriaLabel(node: DecisionNode, edges: DecisionEdge[]): string {
+  const n = edges.filter((e) => e.source === node.id).length;
+  return `Frage: ${frageText(node)}, ${n} ${n === 1 ? 'Option' : 'Optionen'}`;
+}
+
+/** LB-83: Name einer Option; ohne Argumente „noch nicht bewertet“. */
+export function optionAriaLabel(edge: DecisionEdge): string {
+  const w = berechneWertung(edge.data?.pros, edge.data?.cons);
+  return `Option: ${optionName(edge)}, ${w.bewertet ? `Wertung ${formatWertung(w.gesamt)}` : 'noch nicht bewertet'}`;
+}
+
+/** LB-50: Farbe der Frage und aller Fragen dahinter setzen; gibt neue `nodes` zurück. */
+export function faerbeMitFolgefragen(
+  nodes: DecisionNode[],
+  edges: DecisionEdge[],
+  id: string,
+  colorIndex: number,
+): DecisionNode[] {
+  const ziele = new Set<string>([id, ...folgefragenIds(id, edges)]);
+  return nodes.map((n) => (ziele.has(n.id) ? { ...n, data: { ...n.data, colorIndex } } : n));
+}
+
+/** Deutsche Beschriftungen von React Flow (LB-83, Wort-Tabelle „Baum“). */
+export const ARIA_LABELS = {
+  'node.a11yDescription.default': 'Enter wählt die Frage aus.',
+  'node.a11yDescription.keyboardDisabled': 'Enter wählt die Frage aus.',
+  'node.a11yDescription.ariaLiveMessage': () => 'Frage verschoben.',
+  'edge.a11yDescription.default': 'Enter wählt die Option aus.',
+  'controls.ariaLabel': 'Ansicht steuern',
+  'controls.zoomIn.ariaLabel': 'Vergrößern',
+  'controls.zoomOut.ariaLabel': 'Verkleinern',
+  'controls.fitView.ariaLabel': 'Ganzen Baum zeigen',
+  'controls.interactive.ariaLabel': 'Bewegen und Auswählen sperren',
+  'minimap.ariaLabel': 'Übersicht',
+  'handle.ariaLabel': 'Anschlusspunkt',
+};
