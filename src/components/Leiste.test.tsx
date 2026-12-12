@@ -90,6 +90,43 @@ describe('Leiste „Option“ (LB-34, LB-68 bis LB-73, LB-85)', () => {
     expect(host.textContent).toContain('Argument dagegen');
   });
 
+  it('Reihenfolge nach LB-69: Name, Warum, Dafür, Dagegen, Wertung dieser Option, Folgefrage, Option löschen (S2-2)', () => {
+    const { edgeId } = baum();
+    s().selectEdge(edgeId);
+    render(<SidePanel />);
+    const text = host.querySelector('aside')!.textContent!;
+    const stellen = ['Name der Option', 'Warum diese Option?', 'Dafür', 'Dagegen', 'Wertung dieser Option', 'Zur Folgefrage', 'Option löschen'].map(
+      (t) => text.indexOf(t),
+    );
+    expect(stellen.every((i) => i >= 0)).toBe(true);
+    expect([...stellen].sort((x, y) => x - y)).toEqual(stellen);
+  });
+
+  it('ohne Argumente steht der Leertext vor der Folgefrage (S2-2), „+ Folgefrage“ ebenso', () => {
+    const { wurzel } = baum();
+    const neu = s().addOption(wurzel);
+    s().selectEdge(neu.edgeId);
+    render(<SidePanel />);
+    const text = host.querySelector('aside')!.textContent!;
+    expect(text.indexOf('Noch keine Argumente')).toBeGreaterThan(0);
+    expect(text.indexOf('Noch keine Argumente')).toBeLessThan(text.indexOf('Folgefrage'));
+    expect(text.indexOf('Folgefrage')).toBeLessThan(text.indexOf('Option löschen'));
+  });
+
+  it('Knöpfe der Leiste: Höhe 36 px am Rechner (min-h-9, ohne Innenabstand oben und unten, der sie höher machte), 44 px am Handy (LB-25, S2-3)', () => {
+    const { edgeId } = baum();
+    s().selectEdge(edgeId);
+    render(<SidePanel />);
+    const loeschen = knoepfe().find((b) => b.textContent?.trim() === 'Option löschen')!;
+    const folge = knoepfe().find((b) => b.textContent?.includes('Zur Folgefrage'))!;
+    for (const b of [loeschen, folge]) {
+      expect(b.className).toMatch(/\bmin-h-9\b/);
+      expect(b.className).toContain('max-md:min-h-11');
+      // 36 px = min-h-9; ein Innenabstand von 8 px (py-2) machte sie 38 px hoch
+      expect(b.className).not.toMatch(/\bpy-(2|3|4)\b/);
+    }
+  });
+
   it('Gewicht: drei Felder leicht / mittel / stark, gewähltes ist aria-checked', () => {
     const { edgeId } = baum();
     s().selectEdge(edgeId);

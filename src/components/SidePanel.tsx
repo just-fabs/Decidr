@@ -138,7 +138,7 @@ export default function SidePanel() {
             onClick={handleDelete}
             className="
               aw-fokus flex items-center justify-center gap-2 w-full
-              min-h-9 px-4 py-2 rounded-md text-sm font-semibold max-md:min-h-11
+              min-h-9 px-4 py-0 rounded-md text-sm font-semibold max-md:min-h-11
               text-rose-300 bg-rose-500/10 border border-rose-400/60
               hover:bg-rose-500/20 hover:text-rose-200
             "

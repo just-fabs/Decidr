@@ -65,7 +65,7 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
 
   const zeile = wertungZeile(edge);
 
-  // LB-69: Name der Option, Warum diese Option?, Dafür, Dagegen, Wertung dieser Option
+  // LB-69: Name der Option, Warum diese Option?, Dafür, Dagegen, Wertung dieser Option, Folgefrage (dann „Option löschen“ in SidePanel)
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
@@ -122,6 +122,16 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
         onRemove={(id) => removeItem('cons', id)}
       />
 
+      {/* LB-34c: ersetzt „Summe: …“ und „Gesamtwertigkeit“ */}
+      {zeile ? (
+        <p className="rounded-md border border-neutral-700/50 bg-aw-feld px-3 py-2 text-sm text-aw-text">
+          <span className="font-bold">{zeile.haupt}</span>{' '}
+          <span className="text-xs text-aw-grau">{zeile.neben}</span>
+        </p>
+      ) : (
+        <p className="text-sm text-aw-grau">{OHNE_ARGUMENTE}</p>
+      )}
+
       {/* LB-16: Folgefrage */}
       {ziel && (
         <div className="space-y-1.5">
@@ -133,7 +143,7 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
                 selectNode(ziel.id);
                 fordereFokus(ziel.id);
               }}
-              className="aw-fokus flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-lb-rahmen px-3 text-[13px] font-semibold text-aw-text hover:bg-aw-gedrueckt max-md:min-h-11"
+              className="aw-fokus flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed py-0 border-lb-rahmen px-3 text-[13px] font-semibold text-aw-text hover:bg-aw-gedrueckt max-md:min-h-11"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               Folgefrage
@@ -142,22 +152,12 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
             <button
               type="button"
               onClick={() => selectNode(ziel.id)}
-              className="aw-fokus flex min-h-9 w-full items-center rounded-md border border-lb-rahmen bg-aw-feld px-3 py-2 text-left text-[13px] font-semibold text-aw-text hover:bg-aw-gedrueckt max-md:min-h-11"
+              className="aw-fokus flex min-h-9 w-full items-center rounded-md border border-lb-rahmen bg-aw-feld px-3 py-1.5 text-left text-[13px] font-semibold text-aw-text hover:bg-aw-gedrueckt max-md:min-h-11"
             >
               <span className="break-words">Zur Folgefrage: {frageText(ziel)}</span>
             </button>
           )}
         </div>
-      )}
-
-      {/* LB-34c: ersetzt „Summe: …“ und „Gesamtwertigkeit“ */}
-      {zeile ? (
-        <p className="rounded-md border border-neutral-700/50 bg-aw-feld px-3 py-2 text-sm text-aw-text">
-          <span className="font-bold">{zeile.haupt}</span>{' '}
-          <span className="text-xs text-aw-grau">{zeile.neben}</span>
-        </p>
-      ) : (
-        <p className="text-sm text-aw-grau">{OHNE_ARGUMENTE}</p>
       )}
     </div>
   );

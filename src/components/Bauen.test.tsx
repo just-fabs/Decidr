@@ -1,8 +1,10 @@
+/// <reference types="node" />
 import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import App from '@/App';
+import { readFileSync } from 'node:fs';
 
 /**
  * Abläufe von „Leichter bauen“ Schritt 2 im Browser-ähnlichen Aufbau (jsdom): die ganze App mit React Flow,
@@ -68,6 +70,21 @@ const tippe = (el: HTMLInputElement | HTMLTextAreaElement, wert: string) =>
   });
 const knopf = (text: string, wurzel: ParentNode = host) =>
   [...wurzel.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
+/**
+ * Wie ein Browser: Ist `keydown` nicht abgebrochen, wirkt die Taste auf das Element, das danach den Fokus hat
+ * (Enter im mehrzeiligen Feld = Zeilenumbruch, Leertaste = Leerzeichen). jsdom tut das nicht von selbst.
+ */
+const druecke = async (el: Element, key: 'Enter' | ' ') => {
+  const ereignis = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  act(() => void el.dispatchEvent(ereignis));
+  await warte();
+  const ziel = document.activeElement;
+  if (!ereignis.defaultPrevented && (ziel instanceof HTMLTextAreaElement || ziel instanceof HTMLInputElement)) {
+    if (key === ' ' || ziel instanceof HTMLTextAreaElement) tippe(ziel, ziel.value + (key === ' ' ? ' ' : '\n'));
+  }
+  return ereignis;
+};
+const autoSave = () => localStorage.getItem('decidr_autosave') ?? '';
 const knoten = (id: string) => host.querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"]`)!;
 const weg = (id: string) => host.querySelector<HTMLElement>(`.react-flow__edge[data-id="${id}"]`)!;
 
@@ -135,6 +152,16 @@ describe('Baum: „+ Option hinzufügen“ und „+ Folgefrage“ (LB-1, LB-2, L
     expect(knoten(b.nodeId).textContent).toContain('Folgefrage');
     expect(knoten(b.nodeId).querySelector('[data-platzhalter]')).not.toBeNull();
     expect(host.querySelector('[title="Option hinzufügen"], [aria-label="Option hinzufügen"]')).toBeNull();
+  });
+
+  it('„Option hinzufügen“ steht immer da (nicht nur beim Überfahren), der Platzhalter ist am Handy 44 px hoch (R10-K1)', () => {
+    const { wurzel, b } = baum();
+    zeige();
+    const k = knopf('Option hinzufügen', knoten(wurzel))!;
+    expect(k.className).not.toMatch(/\bhidden\b/);
+    expect(k.className).not.toContain('group-hover');
+    expect(k.className).toContain('max-md:h-11');
+    expect(knoten(b.nodeId).querySelector('[data-platzhalter]')!.className).toContain('max-md:h-11');
   });
 
   it('in allen drei Darstellungen sichtbar (Kurz, Normal, Alles)', () => {
@@ -397,6 +424,170 @@ describe('Tastatur (LB-82, N-7) und Rücktaste (L5)', () => {
     }
     await warte();
     expect(JSON.stringify([s().nodes.map((n) => n.id), s().edges.map((e) => e.id)])).toBe(vorher);
+  });
+});
+
+describe('S2-1: die Taste, die die Leiste öffnet, schreibt nichts ins Feld', () => {
+  it('Enter auf einer Frage: Text bleibt unverändert (Feld, Store, Auto-Save), Fokus im Feld „Frage“', async () => {
+    const { wurzel } = baum();
+    zeige();
+    const e = await druecke(knoten(wurzel), 'Enter');
+    expect(e.defaultPrevented).toBe(true);
+    const feld = host.querySelector<HTMLTextAreaElement>('aside textarea')!;
+    expect(document.activeElement).toBe(feld);
+    expect(feld.value).toBe('Wo hosten?');
+    expect(s().nodes.find((n) => n.id === wurzel)!.data.question).toBe('Wo hosten?');
+    await warte();
+    expect(autoSave()).toContain('"question":"Wo hosten?"');
+    expect(autoSave()).not.toMatch(/"question":"\\n/);
+  });
+
+  it('Leertaste auf einer Frage und auf einer Option: Text bleibt unverändert', async () => {
+    const { wurzel, a } = baum();
+    zeige();
+    expect((await druecke(knoten(wurzel), ' ')).defaultPrevented).toBe(true);
+    expect(s().nodes.find((n) => n.id === wurzel)!.data.question).toBe('Wo hosten?');
+    expect((await druecke(weg(a.edgeId), ' ')).defaultPrevented).toBe(true);
+    expect(s().edges.find((x) => x.id === a.edgeId)!.data!.label).toBe('Tailnet');
+    expect((await druecke(weg(a.edgeId), 'Enter')).defaultPrevented).toBe(true);
+    expect(s().edges.find((x) => x.id === a.edgeId)!.data!.label).toBe('Tailnet');
+  });
+
+  it('Enter auf „+ Folgefrage“: der Platzhalter bleibt ein Platzhalter (Text leer, kein Zeilenumbruch)', async () => {
+    const { b } = baum();
+    zeige();
+    await druecke(knoten(b.nodeId), 'Enter');
+    expect(document.activeElement).toBe(host.querySelector('aside textarea'));
+    expect(s().nodes.find((n) => n.id === b.nodeId)!.data.question).toBe('');
+    await druecke(knoten(b.nodeId), ' ');
+    expect(s().nodes.find((n) => n.id === b.nodeId)!.data.question).toBe('');
+    await warte();
+    expect(autoSave()).not.toContain('\\n');
+  });
+
+  it('Platzhalter mit altem Text „Neue Frage“ bleibt unverändert, solange man nichts eingibt (LB-15, LB-92)', async () => {
+    const { b } = baum();
+    s().updateNode(b.nodeId, { question: 'Neue Frage' });
+    zeige();
+    await druecke(knoten(b.nodeId), 'Enter');
+    expect(s().nodes.find((n) => n.id === b.nodeId)!.data.question).toBe('Neue Frage');
+  });
+
+  it('Handy: Enter auf „+ Folgefrage“ und auf einer Frage schreibt ebenfalls nichts', async () => {
+    matchMediaMit(true);
+    const { wurzel, b } = baum();
+    zeige();
+    const e1 = await druecke(knoten(b.nodeId), 'Enter');
+    expect(e1.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(host.querySelector('section textarea[placeholder="Wie lautet die Frage?"]'));
+    expect(s().nodes.find((n) => n.id === b.nodeId)!.data.question).toBe('');
+    s().clearSelection();
+    await warte();
+    await druecke(knoten(wurzel), 'Enter');
+    // LB-57a (R10-K3): am Handy bleibt der Fokus draußen, kein Feld bekommt ihn
+    expect(document.activeElement instanceof HTMLTextAreaElement || document.activeElement instanceof HTMLInputElement).toBe(false);
+    expect(s().selectedNodeId).toBe(wurzel);
+    expect(s().nodes.find((n) => n.id === wurzel)!.data.question).toBe('Wo hosten?');
+    expect(s().nodes.find((n) => n.id === b.nodeId)!.data.question).toBe('');
+  });
+
+  it('eine andere Taste oder ein Enter im Feld selbst bleibt unberührt (Zeilenumbruch im Feld „Frage“ ist erlaubt)', async () => {
+    const { wurzel } = baum();
+    zeige();
+    await druecke(knoten(wurzel), 'Enter');
+    const feld = host.querySelector<HTMLTextAreaElement>('aside textarea')!;
+    const e = await druecke(feld, 'Enter');
+    expect(e.defaultPrevented).toBe(false);
+    expect(s().nodes.find((n) => n.id === wurzel)!.data.question).toBe('Wo hosten?\n');
+  });
+});
+
+describe('R10-S1: die Markierung im Baum folgt der Auswahl', () => {
+  const markiertK = () => [...host.querySelectorAll('.react-flow__node.selected')].map((el) => el.getAttribute('data-id'));
+  const markiertE = () => [...host.querySelectorAll('.react-flow__edge.selected')].map((el) => el.getAttribute('data-id'));
+
+  it('nach „+ Option hinzufügen“ ist die neue Option markiert, keine Frage', async () => {
+    const { wurzel } = baum();
+    zeige();
+    klick(knopf('Option hinzufügen', knoten(wurzel))!);
+    await warte();
+    messe();
+    const neu = s().edges[2].id;
+    expect(markiertE()).toEqual([neu]);
+    expect(markiertK()).toEqual([]);
+    expect(weg(neu).querySelector('[data-optionlabel]')!.className).toContain('bg-neutral-400/30');
+    expect(knoten(wurzel).firstElementChild!.className).not.toContain('ring-2');
+  });
+
+  it('Enter auf „Option hinzufügen“ per Tastatur: die Option trägt die Markierung, nicht die Frage; nach Esc keine', async () => {
+    const { wurzel } = baum();
+    zeige();
+    const k = knopf('Option hinzufügen', knoten(wurzel))!;
+    // React Flow bekommt die Taste vom Knopf aus (Blasen) und wählt von sich aus die Frage: das darf nichts ändern
+    act(() => void k.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+    klick(k);
+    await warte();
+    messe();
+    const neu = s().edges[2].id;
+    expect(markiertE()).toEqual([neu]);
+    expect(markiertK()).toEqual([]);
+    taste(document.activeElement!, 'Escape');
+    await warte();
+    expect(s().selectedEdgeId).toBeNull();
+    expect(markiertE()).toEqual([]);
+    expect(markiertK()).toEqual([]);
+    expect(host.querySelector('[class*="ring-2"]')).toBeNull();
+  });
+
+  it('Enter auf einer Frage markiert diese Frage; Esc nimmt die Markierung weg', async () => {
+    const { wurzel } = baum();
+    zeige();
+    await druecke(knoten(wurzel), 'Enter');
+    expect(markiertK()).toEqual([wurzel]);
+    expect(knoten(wurzel).firstElementChild!.className).toContain('ring-2');
+    taste(document.activeElement!, 'Escape');
+    await warte();
+    expect(markiertK()).toEqual([]);
+  });
+
+  it('Auswahl über React Flow allein (select-Änderung) verändert den Store nicht', async () => {
+    const { wurzel, a } = baum();
+    zeige();
+    await warte();
+    // Enter auf dem Knopf in der Karte läuft nach oben zur Karte; React Flow liest das als „Frage wählen“ (@xyflow/react index.mjs:2169–2172)
+    taste(knopf('Option hinzufügen', knoten(wurzel))!, 'Enter');
+    await warte();
+    expect(s().selectedNodeId).toBeNull();
+    expect(s().nodes.some((n) => n.selected)).toBe(false);
+    expect(s().edges.some((e) => e.selected)).toBe(false);
+    expect(markiertK()).toEqual([]);
+    klick(weg(a.edgeId));
+    await warte();
+    expect(markiertE()).toEqual([a.edgeId]);
+    expect(s().edges.some((e) => e.selected)).toBe(false);
+  });
+});
+
+describe('R10-S2 (LB-89): Tastatur-Fokus im Baum hat einen Ring', () => {
+  const css = readFileSync('src/index.css', 'utf8');
+  it('index.css legt den Ring auf den Inhalt von Frage, „+ Folgefrage“ und Option (React Flow nimmt den Ring am Knoten weg)', () => {
+    const regel = (wahl: string) => {
+      const treffer = css.match(new RegExp(`${wahl.replace(/[.*+?^$()[\]]/g, '\\$&')}[^{]*\\{([^}]*)\\}`));
+      return treffer?.[1] ?? '';
+    };
+    expect(css).toContain('.react-flow__node:focus-visible > div');
+    expect(css).toContain('.react-flow__edge:focus-visible [data-optionlabel]');
+    const r = regel('.react-flow__edge:focus-visible [data-optionlabel]');
+    expect(r).toMatch(/outline:\s*2px solid #f5f5f5/);
+    expect(r).toMatch(/outline-offset:\s*2px/);
+  });
+
+  it('der Inhalt, auf dem der Ring liegt, ist das erste Kind des Knotens bzw. trägt data-optionlabel', () => {
+    const { wurzel, a, b } = baum();
+    zeige();
+    for (const id of [wurzel, a.nodeId, b.nodeId]) expect(knoten(id).firstElementChild!.tagName).toBe('DIV');
+    expect(knoten(b.nodeId).firstElementChild!.hasAttribute('data-platzhalter')).toBe(true);
+    expect(weg(a.edgeId).querySelector('[data-optionlabel]')).not.toBeNull();
   });
 });
 

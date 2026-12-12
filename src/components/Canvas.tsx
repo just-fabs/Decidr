@@ -230,7 +230,11 @@ export default function Canvas() {
 
   const onNodesChange: OnNodesChange<DecisionNode> = useCallback(
     (changes) => {
-      const updated = applyNodeChanges(changes, nodes);
+      // R10-S1: Die Auswahl liegt allein im Store; `select` von React Flow (z. B. Enter auf einem Knopf in der Karte) zählt nicht
+      const updated = applyNodeChanges(
+        changes.filter((c) => c.type !== 'select'),
+        nodes,
+      );
       setNodes(updated);
     },
     [nodes, setNodes],
@@ -238,7 +242,10 @@ export default function Canvas() {
 
   const onEdgesChange: OnEdgesChange<DecisionEdge> = useCallback(
     (changes) => {
-      const updated = applyEdgeChanges(changes, edges);
+      const updated = applyEdgeChanges(
+        changes.filter((c) => c.type !== 'select'),
+        edges,
+      );
       setEdges(updated);
     },
     [edges, setEdges],
@@ -268,13 +275,18 @@ export default function Canvas() {
       if (!el.classList) return;
       const id = el.dataset?.id;
       if (!id) return;
-      if (el.classList.contains('react-flow__node')) {
+      const istKnoten = el.classList.contains('react-flow__node');
+      if (!istKnoten && !el.classList.contains('react-flow__edge')) return;
+      // S2-1: Der Fokus springt ins Feld der Leiste, noch bevor die Taste fertig ist; ohne dies landet das Enter
+      // (oder die Leertaste) als Zeichen im Feld. Darum die Standardwirkung der Taste hier beenden.
+      e.preventDefault();
+      if (istKnoten) {
         const st = useDecisionStore.getState();
         const node = st.nodes.find((n) => n.id === id);
         const platzhalter = !!node && istPlatzhalter(node, st.nodes, st.edges);
         selectNode(id);
         if (platzhalter || !handy) fordereFokus(id);
-      } else if (el.classList.contains('react-flow__edge')) {
+      } else {
         selectEdge(id);
         if (!handy) fordereFokus(id);
       }
@@ -283,8 +295,8 @@ export default function Canvas() {
   );
 
   // LB-83: Namen für Vorlese-Programme; nur für die Anzeige, nie gespeichert
-  const nodesMitName = useMemo(() => anzeigeNodes(nodes, edges), [nodes, edges]);
-  const edgesMitName = useMemo(() => anzeigeEdges(edges), [edges]);
+  const nodesMitName = useMemo(() => anzeigeNodes(nodes, edges, selectedNodeId), [nodes, edges, selectedNodeId]);
+  const edgesMitName = useMemo(() => anzeigeEdges(edges, selectedEdgeId), [edges, selectedEdgeId]);
 
   return (
     <div ref={flaeche} className="absolute inset-0" onKeyDown={onTaste} data-zoom-klein={zoomKlein}>

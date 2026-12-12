@@ -106,23 +106,32 @@ export function optionAriaLabel(edge: DecisionEdge): string {
 export const ROLLE_FRAGE = 'Frage';
 /** Wort für Vorlese-Programme statt „edge“ (LB-48, LB-83). */
 export const ROLLE_OPTION = 'Option';
+/** R10-K5: „+ Folgefrage“ ist noch keine Frage (LB-21), sondern etwas zum Anklicken. */
+export const ROLLE_PLATZHALTER = 'Knopf';
 
 /**
  * LB-83: Anzeige-Kopien der Fragen mit Namen und deutscher Rollenbeschreibung.
  * Nur für React Flow; gespeichert wird weiter das Original ohne diese Felder.
+ * R10-S1: Die Markierung im Baum (`selected`) kommt aus der Auswahl im Store, nicht aus dem Innenleben von React Flow.
  */
-export function anzeigeNodes(nodes: DecisionNode[], edges: DecisionEdge[]): DecisionNode[] {
+export function anzeigeNodes(
+  nodes: DecisionNode[],
+  edges: DecisionEdge[],
+  selectedNodeId: string | null = null,
+): DecisionNode[] {
   return nodes.map((n) => ({
     ...n,
+    selected: n.id === selectedNodeId,
     ariaLabel: frageAriaLabel(n, edges, nodes),
-    domAttributes: { 'aria-roledescription': ROLLE_FRAGE },
+    domAttributes: { 'aria-roledescription': istPlatzhalter(n, nodes, edges) ? ROLLE_PLATZHALTER : ROLLE_FRAGE },
   }));
 }
 
 /** LB-83: wie `anzeigeNodes`, für die Optionen. */
-export function anzeigeEdges(edges: DecisionEdge[]): DecisionEdge[] {
+export function anzeigeEdges(edges: DecisionEdge[], selectedEdgeId: string | null = null): DecisionEdge[] {
   return edges.map((e) => ({
     ...e,
+    selected: e.id === selectedEdgeId,
     ariaLabel: optionAriaLabel(e),
     domAttributes: { 'aria-roledescription': ROLLE_OPTION },
   }));
