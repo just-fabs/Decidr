@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { istPlatzhalter, wurzelId } from '@/utils/baum';
 import { tasteVon } from '@/utils/tasten';
+import { useRundgang } from '@/intro/useRundgang';
 
 /**
  * Tastenkürzel der ganzen App (LB-32, LB-45):
@@ -17,6 +18,12 @@ export function useTastenkuerzel(): void {
       if (e.defaultPrevented) return;
       const taste = tasteVon(e);
       if (!taste) return;
+      // Intro IN-15: Während Rundgang oder Hilfe tun diese Tasten nichts (der Baum darunter ist gesperrt); das Kürzel bleibt trotzdem bei der App
+      const intro = useRundgang.getState();
+      if (intro.aktiv || intro.hilfeOffen) {
+        if (taste === 'rueckgaengig' || taste === 'wiederholen') e.preventDefault();
+        return;
+      }
       const st = useDecisionStore.getState();
 
       if (taste === 'rueckgaengig' || taste === 'wiederholen') {

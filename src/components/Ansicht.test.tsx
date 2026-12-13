@@ -6,6 +6,7 @@ import { verschiebung, zentrierung } from '@/utils/ansicht';
 import { istPlatzhalter } from '@/utils/baum';
 import { PLATZHALTER_MASSE } from '@/utils/layout';
 import App from '@/App';
+import { merkeIntroGesehen } from '@/intro/merker';
 
 /**
  * Ansichtsführung der Canvas (L4, LB-8, LB-58): Ob die Canvas `fitView` bzw. `setViewport` aufruft und womit,
@@ -99,6 +100,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   localStorage.clear();
+  merkeIntroGesehen(); // sonst startet der Erstlauf mit Beispielbaum (Intro IN-1)
   matchMediaMit(false);
   rf.vorher = null;
   rf.vp = { x: 0, y: 0, zoom: 1 };

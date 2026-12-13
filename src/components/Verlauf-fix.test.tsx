@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import App from '@/App';
+import { merkeIntroGesehen } from '@/intro/merker';
 import { MELDUNG_MS } from '@/components/Meldung';
 import { tasteVon } from '@/utils/tasten';
 
@@ -54,6 +55,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   localStorage.clear();
+  merkeIntroGesehen(); // sonst startet der Erstlauf mit Beispielbaum (Intro IN-1)
   s().newTree();
   s().leereVerlauf();
   s().schliesseAuswertung();

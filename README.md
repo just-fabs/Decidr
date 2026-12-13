@@ -17,7 +17,9 @@ A visual tool for mapping out a decision as a tree of questions and options, wei
   - **"+ Option hinzufügen"** on a question adds an option and opens it for editing.
   - **"+ Folgefrage"** on an option (or in its panel) adds a follow-up question only when you want one.
   - A question has a text, a remark ("Bemerkung") and a colour.
-  - "Frage löschen" and "Option löschen" in the side panel remove a question or option (the browser asks first; the first question cannot be deleted).
+  - "Frage löschen" and "Option löschen" in the side panel (or the Delete / Backspace key, when no text field has the focus) remove a question or option without asking. A message at the bottom says what was removed and offers "Rückgängig". The first question cannot be deleted.
+- **Undo / redo**: "Rückgängig" and "Wiederholen" in the header bar, or Ctrl+Z and Ctrl+Y (Ctrl+Shift+Z also redoes; Cmd on a Mac). The last 50 steps are kept until the page is reloaded. Deleting, "Neu" and "Laden" are steps too: none of them asks first, and you can take each one back. Below 1440 px wide, the two buttons show only their icon (name and tooltip stay).
+- **Introduction and help**: on the very first start, an example tree ("Beispiel: Sommerurlaub") is loaded and a short tour ("Rundgang") walks through it; it can be skipped. "Hilfe" (last button in the header bar) explains the main functions, including "Rückgängig", and starts the tour again. The tour then runs on the example, and your own tree, its undo history and the auto-save stay as they were.
 - **Arguments and weights**: every option has "Dafür" (for) and "Dagegen" (against) arguments. Each argument has a weight, set with a three-way switch: **leicht / mittel / stark** (light / medium / strong, stored as 1, 2, 3).
 - **Rating per option**: sum of the weights for minus sum of the weights against, shown on the option in the tree (for example "+2").
 - **Evaluation at a glance** ("Auswertung"): pick a question and get a ranking of its options, a one-sentence result (who is ahead and by how many points, and whether it is close or clear), bars for the arguments for and against, and a mark on the leading option in the tree. An option counts once it has at least one argument. "Im Baum zeigen" jumps to the leading option in the tree.
@@ -60,7 +62,8 @@ npm run check:single  # checks that file (also runs in CI)
 4. Add a **"+ Folgefrage"** to an option if the choice leads to another question. Click a question to edit its text, remark and colour.
 5. Open **"Auswertung"** (on a phone: the tab "Auswertung") to see the ranking and the result sentence for a question.
 6. Switch between **"Kurz"**, **"Normal"** and **"Alles"** to show more or less detail in the tree.
-7. Save the tree with **"Speichern"** as a `.decidr.json` file, open it later with **"Laden"**, or start over with **"Neu"** (asks before discarding the current tree).
+7. Save the tree with **"Speichern"** as a `.decidr.json` file, open it later with **"Laden"**, or start over with **"Neu"** (no question: a message at the bottom offers **"Rückgängig"**).
+8. Made a wrong move? **"Rückgängig"** (Ctrl+Z) takes the last step back, **"Wiederholen"** (Ctrl+Y) does it again. **"Hilfe"** shows a short explanation and the tour.
 
 ## Share as a single file
 
@@ -109,7 +112,5 @@ Trees are saved as `.decidr.json` files:
 
 Not part of the app at this point:
 
-- undo / redo
-- an in-app introduction or help button
 - a language switch (the interface is German only)
 - several decisions side by side (one tree at a time)

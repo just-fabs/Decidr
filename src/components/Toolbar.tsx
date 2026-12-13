@@ -5,6 +5,7 @@ import { saveToFile, loadFromFile } from '@/utils/fileIO';
 import DetailSlider from './DetailSlider';
 import VerlaufKnoepfe from './VerlaufKnoepfe';
 import { KNOPF_ID, TITEL_ID } from './Auswertung';
+import HilfeKnopf from '@/intro/HilfeKnopf';
 
 export default function Toolbar() {
   const title = useDecisionStore((s) => s.title);
@@ -66,7 +67,7 @@ export default function Toolbar() {
               bg-transparent border-none outline-none
               text-sm font-medium text-neutral-200
               placeholder-neutral-500
-              min-w-0 flex-1 h-11 md:h-auto md:flex-none md:w-64 lg:w-80
+              min-w-0 flex-1 h-11 md:h-auto md:flex-none md:w-64 min-[1536px]:w-80
               focus:ring-1 focus:ring-neutral-400/50 rounded px-1.5 py-0.5
               transition-all
             "
@@ -74,8 +75,13 @@ export default function Toolbar() {
             aria-label="Titel der Entscheidung"
           />
         </div>
+
         {/* LB-43, LB-54: Rückgängig und Wiederholen nach dem Titelfeld */}
         <VerlaufKnoepfe />
+
+        {/* Intro IN-37, IN-39: Hilfe ist am Rechner der letzte Eintrag der Kopfleiste (order-last), am Handy rechts in Zeile 1 */}
+        <div className="hidden h-5 w-px bg-neutral-700 md:order-last md:block" />
+        <HilfeKnopf />
       </div>
 
       {/* Zeile 2 am Handy: Darstellung links, Neu, Laden, Speichern rechts */}
@@ -106,7 +112,7 @@ export default function Toolbar() {
         <div className="hidden h-5 w-px bg-neutral-700 md:block" />
 
         {/* Dateien */}
-        <div className="flex items-center md:gap-1">
+        <div data-intro="speichern" className="flex items-center md:gap-1">
           <ToolbarButton onClick={handleNew} icon={<FilePlus className="w-4 h-4" />} label="Neu" />
           <ToolbarButton onClick={handleLoad} icon={<FolderOpen className="w-4 h-4" />} label="Laden" />
           <ToolbarButton onClick={handleSave} icon={<Save className="w-4 h-4" />} label="Speichern" primary />
