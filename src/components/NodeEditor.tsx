@@ -5,6 +5,11 @@ import { NODE_COLORS, farbIndexVon } from '@/types';
 import { wurzelId } from '@/utils/auswertung';
 import { NEUE_FRAGE_ALT, istPlatzhalter } from '@/utils/baum';
 
+// E11: Die Startfrage hat keine eigene Farbwahl, sie übernimmt die Farbe einer gefärbten Frage
+export const HINWEIS_FARBE_STARTFRAGE =
+  'Die erste Frage hat keine eigene Farbwahl. Sie übernimmt die Farbe, sobald du eine andere Frage färbst.';
+export const HINWEIS_FARBE_FELDER = 'Gilt für diese Frage und alles dahinter. Die erste Frage übernimmt die Farbe.';
+
 export default function NodeEditor({ nodeId }: { nodeId: string }) {
   const frageId = useId();
   const bemerkungId = useId();
@@ -74,7 +79,7 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
         <div className="space-y-1.5">
           <span className="lb-feldname">Farbe</span>
           <p className="text-xs text-aw-grau">
-            Die erste Frage hat keine eigene Farbe. Sie zeigt die Farbe der zuletzt gefärbten Frage im Baum.
+            {HINWEIS_FARBE_STARTFRAGE}
           </p>
         </div>
       ) : (
@@ -105,7 +110,7 @@ function ColorPicker({
   return (
     <div role="group" aria-labelledby={titelId} className="space-y-1.5">
       <span id={titelId} className="lb-feldname">Farbe</span>
-      <p className="text-xs text-aw-grau">Gilt für diese Frage und alles dahinter.</p>
+      <p className="text-xs text-aw-grau">{HINWEIS_FARBE_FELDER}</p>
       <div className="flex items-center gap-2 py-1 md:gap-3">
         {NODE_COLORS.map((color, index) => (
           <button

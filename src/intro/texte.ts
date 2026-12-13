@@ -21,7 +21,7 @@ export const TEXTE = {
     'Hier schreibst du eine Entscheidung als Baum auf: eine Frage, ihre Optionen und was dafür und dagegen spricht. Wir zeigen es dir an einem Beispiel. Das dauert etwa eine Minute.',
   'tour.frage.titel': 'Die Frage',
   'tour.frage.text':
-    'Jede Entscheidung beginnt mit einer Frage. Wähl sie aus, um Text, Bemerkung und Farbe zu ändern.',
+    'Jede Entscheidung beginnt mit einer Frage. Wähl sie aus, um Text und Bemerkung zu ändern.',
   'tour.option.titel': 'Optionen anlegen',
   'tour.option.text':
     'Mit „+ Option hinzufügen“ legst du eine mögliche Antwort an. Hier gibt es schon drei: ans Meer, in die Berge, zu Hause bleiben.',
@@ -59,7 +59,7 @@ export const TEXTE = {
     'Der Rundgang läuft am Beispiel. Dein Baum bleibt unverändert und ist danach wieder da.',
   'hilfe.frage.titel': 'Frage',
   'hilfe.frage.text':
-    'Jede Entscheidung beginnt mit einer Frage. Wähl eine Frage aus, um Text, Bemerkung und Farbe zu ändern.',
+    'Jede Entscheidung beginnt mit einer Frage. Wähl eine Frage aus, um Text und Bemerkung zu ändern.',
   'hilfe.option.titel': 'Optionen',
   'hilfe.option.text':
     '„+ Option hinzufügen“ unter einer Frage legt eine mögliche Antwort an. Wähl die Option aus, um sie zu benennen und zu begründen.',

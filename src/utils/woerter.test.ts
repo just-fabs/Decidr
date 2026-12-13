@@ -205,8 +205,12 @@ describe('Wurzel übernimmt die letzte Färbung (E11)', () => {
     const neu = faerbeMitFolgefragen(nodes, edges, 'c', 1);
     expect(neu.map((n) => n.data.colorIndex)).toEqual([1, undefined, undefined, 1]);
   });
-  it('id ist die Wurzel: kein Fehler', () => {
-    expect(() => faerbeMitFolgefragen(nodes, edges, 'r', 2)).not.toThrow();
+  it('id ist die Wurzel: kein Fehler, Frage und alles dahinter (der ganze Baum) werden gefärbt (R11-K1)', () => {
+    let neu: ReturnType<typeof faerbeMitFolgefragen> = [];
+    expect(() => {
+      neu = faerbeMitFolgefragen(nodes, edges, 'r', 2);
+    }).not.toThrow();
+    expect(neu.map((n) => n.data.colorIndex)).toEqual([2, 2, 2, 2]);
   });
   it('leerer Baum: kein Fehler', () => {
     expect(faerbeMitFolgefragen([], [], 'x', 2)).toEqual([]);
