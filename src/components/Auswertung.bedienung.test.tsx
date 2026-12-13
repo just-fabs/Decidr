@@ -5,6 +5,7 @@ import { ReactFlowProvider, Position, type EdgeProps, type Edge } from '@xyflow/
 import { useDecisionStore } from '@/store/useDecisionStore';
 import type { DecisionEdgeData } from '@/types';
 import App from '@/App';
+import { merkeIntroGesehen } from '@/intro/merker';
 import { AuswertungLeiste } from './Auswertung';
 import DecisionEdge from './DecisionEdge';
 import Toolbar from './Toolbar';
@@ -56,6 +57,8 @@ function aufbauen() {
 }
 
 beforeEach(() => {
+  localStorage.clear();
+  merkeIntroGesehen(); // sonst startet der Erstlauf mit Beispielbaum (Intro IN-1)
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);

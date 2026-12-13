@@ -14,7 +14,8 @@ import {
   frageAriaLabel,
   gewichtName,
   kuerze,
-  loeschFrage,
+  meldungFrage,
+  meldungOption,
   optionAriaLabel,
   wertungZeile,
 } from './woerter';
@@ -92,22 +93,38 @@ describe('folgefragenIds', () => {
   });
 });
 
-describe('Löschtext des Browser-Dialogs (Zuschnitt Schritt 1)', () => {
-  it('mit Folgefragen: „… und alles dahinter löschen?“', () => {
-    expect(loeschFrage(nodes[1], edges)).toBe('Frage „Welche Adresse?“ und alles dahinter löschen?');
+describe('Meldung nach dem Löschen (LB-27)', () => {
+  it('Frage mit Folgefragen: „… und 1 Folgefrage gelöscht.“', () => {
+    expect(meldungFrage(nodes[1], nodes, edges)).toBe('Frage „Welche Adresse?“ und 1 Folgefrage gelöscht.');
   });
-  it('ohne Folgefragen: „… löschen?“', () => {
-    expect(loeschFrage(nodes[3], edges)).toBe('Frage „Noch tiefer?“ löschen?');
+  it('Frage ohne Folgefragen: „… gelöscht.“', () => {
+    expect(meldungFrage(nodes[3], nodes, edges)).toBe('Frage „Noch tiefer?“ gelöscht.');
   });
-  it('ohne Text: „Frage ohne Text“, ohne Anführungszeichen', () => {
-    expect(loeschFrage(nodes[2], edges)).toBe('Frage ohne Text löschen?');
+  it('Frage ohne Text: „Frage ohne Text“, ohne Anführungszeichen', () => {
+    expect(meldungFrage(nodes[2], nodes, edges)).toBe('Frage ohne Text gelöscht.');
   });
-  it('kürzt lange Texte', () => {
+  it('zählt Folgefragen im Plural und lässt Platzhalter weg', () => {
+    const tief = [...nodes, node('d', 'Noch eine?'), node('p')];
+    const mehr = [...edges, edge('e4', 'c', 'd', 'x'), edge('e5', 'c', 'p', 'y')];
+    // hinter „Welche Adresse?“: c, d (echt) und p (Platzhalter)
+    expect(meldungFrage(tief[1], tief, mehr)).toBe('Frage „Welche Adresse?“ und 2 Folgefragen gelöscht.');
+  });
+  it('kürzt lange Texte auf 40 Zeichen', () => {
     const lang = node('z', 'x'.repeat(50));
-    expect(loeschFrage(lang, [])).toBe(`Frage „${'x'.repeat(40)}…“ löschen?`);
+    expect(meldungFrage(lang, [lang], [])).toBe(`Frage „${'x'.repeat(40)}…“ gelöscht.`);
   });
-  it('enthält keines der abgelösten Wörter', () => {
-    for (const n of nodes) expect(loeschFrage(n, edges)).not.toMatch(/Knoten|Kind|Kante/);
+  it('Option, dahinter nur ein Platzhalter: „Option ohne Namen gelöscht.“ bzw. mit Namen in Anführungszeichen', () => {
+    expect(meldungOption(edges[1], nodes, edges)).toBe('Option ohne Namen gelöscht.');
+    const benannt = edge('e9', 'r', 'b', 'Netlify');
+    expect(meldungOption(benannt, nodes, [...edges, benannt])).toBe('Option „Netlify“ gelöscht.');
+  });
+  it('Option mit Folgefragen: die Zielfrage zählt mit', () => {
+    expect(meldungOption(edges[0], nodes, edges)).toBe('Option „Tailnet“ und 2 Folgefragen gelöscht.');
+    expect(meldungOption(edges[2], nodes, edges)).toBe('Option „Caddy“ und 1 Folgefrage gelöscht.');
+  });
+  it('enthält keines der abgelösten Wörter und keine Frage mehr', () => {
+    for (const n of nodes) expect(meldungFrage(n, nodes, edges)).not.toMatch(/Knoten|Kind|Kante|\?$/);
+    for (const e of edges) expect(meldungOption(e, nodes, edges)).not.toMatch(/Knoten|Kind|Kante|löschen\?/);
   });
 });
 
@@ -213,16 +230,31 @@ describe('Farben (LB-53, F1 = A)', () => {
 });
 
 describe('Anzeige-Kopien für React Flow (LB-48, LB-83)', () => {
-  const nodes = [node('a', 'Wo?'), node('b', '')];
-  const edges = [edge('e1', 'a', 'b', 'Tailnet')];
+  const nodes = [node('a', 'Wo?'), node('b', ''), node('c', '')];
+  const edges = [edge('e1', 'a', 'b', 'Tailnet'), edge('e2', 'b', 'c', 'Weiter')];
 
   it('Fragen: deutscher Name und Rolle „Frage“, Original unverändert', () => {
     const kopie = anzeigeNodes(nodes, edges);
     expect(kopie[0].ariaLabel).toBe('Frage: Wo?, 1 Option');
-    expect(kopie[1].ariaLabel).toBe('Frage: Frage ohne Text, 0 Optionen');
-    for (const k of kopie) expect(k.domAttributes).toEqual({ 'aria-roledescription': 'Frage' });
+    expect(kopie[1].ariaLabel).toBe('Frage: Frage ohne Text, 1 Option');
+    // LB-83: Platzhalter „Folgefrage nach {Name} anlegen“
+    expect(kopie[2].ariaLabel).toBe('Folgefrage nach Weiter anlegen');
+    expect(kopie[0].domAttributes).toEqual({ 'aria-roledescription': 'Frage' });
+    expect(kopie[1].domAttributes).toEqual({ 'aria-roledescription': 'Frage' });
+    // R10-K5: „+ Folgefrage“ ist noch keine Frage und wird nicht als „Frage“ vorgelesen
+    expect(kopie[2].domAttributes).toEqual({ 'aria-roledescription': 'Knopf' });
     expect(nodes[0]).not.toHaveProperty('ariaLabel');
     expect(nodes[0]).not.toHaveProperty('domAttributes');
+  });
+
+  it('Markierung kommt aus der Auswahl im Store (R10-S1): genau die gewählte Frage bzw. Option', () => {
+    expect(anzeigeNodes(nodes, edges, 'b').map((k) => k.selected)).toEqual([false, true, false]);
+    expect(anzeigeNodes(nodes, edges).map((k) => k.selected)).toEqual([false, false, false]);
+    expect(anzeigeEdges(edges, 'e2').map((k) => k.selected)).toEqual([false, true]);
+    expect(anzeigeEdges(edges).map((k) => k.selected)).toEqual([false, false]);
+    // eine alte Markierung im Original zählt nicht
+    const alt = nodes.map((n) => ({ ...n, selected: true }));
+    expect(anzeigeNodes(alt, edges, null).map((k) => k.selected)).toEqual([false, false, false]);
   });
 
   it('Optionen: deutscher Name und Rolle „Option“, Original unverändert', () => {

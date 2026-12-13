@@ -134,10 +134,61 @@ body {
   outline-offset: 2px;
 }
 
+/* LB-89, R10-S2: Tastatur-Fokus im Baum. React Flow nimmt den Ring am Knoten bzw. Weg selbst weg
+   (`.react-flow__node.selectable:focus-visible { outline: none }`), darum liegt der Ring auf dem Inhalt:
+   Fragekarte und „+ Folgefrage“ (erstes Kind des Knotens) und Beschriftung der Option. */
+.react-flow__node:focus-visible > div,
+.react-flow__edge:focus-visible [data-optionlabel] {
+  outline: 2px solid #f5f5f5;
+  outline-offset: 2px;
+}
+
 /* LB-70: Feldname als <label>, 12 px, 600, normale Schreibung */
 .lb-feldname {
   display: block;
   font-size: 12px;
   font-weight: 600;
   color: #b4b4b4;
+}
+
+/* H (LB-55, LB-57a): Am Handy sind Felder 44 px hoch (15 px Schrift) und die Zoom-Knöpfe von React Flow 44 × 44 px */
+@media (max-width: 767px) {
+  .field-input,
+  .field-textarea {
+    font-size: 15px;
+  }
+  .field-input {
+    min-height: 44px;
+  }
+  .react-flow__controls button {
+    width: 44px;
+    height: 44px;
+  }
+  .react-flow__controls button svg {
+    width: 18px;
+    height: 18px;
+    max-width: 18px;
+    max-height: 18px;
+  }
+}
+
+/* LB-55a: Bei kleinem Zoom lässt sich „+ Option hinzufügen“ in der Karte mit dem Finger nicht antippen; der Tipp gilt der Karte.
+   Der Knopf im Blatt tut dasselbe und ist immer 44 px hoch. Mit der Maus und per Tastatur bleibt der Knopf bedienbar. */
+@media (pointer: coarse) {
+  [data-zoom-klein='true'] .lb-optionknopf {
+    pointer-events: none;
+  }
+}
+
+/* Intro-Rundgang (Spec Intro IN-24): Markierung und Karte wandern in 200 ms, bei reduzierter Bewegung ohne Animation */
+.rg-bewegt {
+  transition:
+    transform 200ms ease-out,
+    width 200ms ease-out,
+    height 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rg-bewegt {
+    transition: none;
+  }
 }

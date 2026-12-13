@@ -1,6 +1,17 @@
 import type { Node, Edge } from '@xyflow/react';
+import type { Schrittart, Verlauf } from '@/utils/verlauf';
 
 export type ViewMode = 'simple' | 'normal' | 'detailed';
+
+/** Meldung nach dem Löschen oder nach „Neu“ (LB-27, LB-46) */
+export interface Meldung {
+  /** zählt hoch: eine neue Meldung ersetzt die alte, auch bei gleichem Text (LB-31) */
+  nr: number;
+  text: string;
+  art: 'geloescht' | 'neu';
+  /** Wohin der Fokus geht, wenn die Meldung mit Esc geschlossen wird (LB-87) */
+  ziel: { typ: 'frage' | 'option'; id: string } | null;
+}
 
 export interface ProConItem {
   id: string;
@@ -130,18 +141,49 @@ export interface DecisionStore {
   /** gewählter Reiter am Handy (AW-42 bis AW-45) */
   reiter: AuswertungReiter;
 
+  // Anzeige-Zustand der Bedienung (nie in Datei oder Auto-Save, LB-90)
+  /** Wer als Nächstes den Fokus bekommen soll: das erste Feld der Leiste oder „+ Option hinzufügen“ der Frage */
+  fokus: { id: string; ziel: 'feld' | 'optionKnopf' } | null;
+  /** zählt hoch, wenn der Baum ganz gezeigt werden soll: Laden, Neu, Verlassen des Erststarts (L4) */
+  einpassen: number;
+  /** Option, die nach dem Anlegen sichtbar sein soll (LB-8) */
+  zeigeOption: string | null;
+  /** LB-74: von welcher Frage aus die gewählte Option angelegt wurde */
+  optionAngelegtVon: { edgeId: string; frageId: string } | null;
+
+  // Rückgängig und Wiederholen (LB-35 bis LB-42): nur im Speicher, nie in Datei oder Auto-Save
+  verlauf: Verlauf;
+  /** Ein Ziehen mit der Maus läuft (Frage oder Beschriftung): Rückgängig und Wiederholen sind gesperrt (R15-M1) */
+  zieht: boolean;
+  /** Meldung unten nach dem Löschen und nach „Neu“ (LB-26 bis LB-31, LB-46); höchstens eine */
+  meldung: Meldung | null;
+  /** Text für den Statusbereich der Vorlese-Programme (LB-86); `nr` zählt hoch, damit auch gleiche Texte neu gelten */
+  ansage: { text: string; nr: number };
+  /** zählt hoch, wenn der Baum nach Rückgängig/Wiederholen neu angeordnet werden muss (andere Darstellung als beim Schritt) */
+  neuAnordnen: number;
+
   // Actions - Tree
   setTitle: (title: string) => void;
   setViewMode: (mode: ViewMode) => void;
 
   // Actions - Nodes
   addNode: (parentNodeId: string | null, edgeLabel?: string) => string;
-  updateNode: (id: string, data: Partial<DecisionNodeData>) => void;
-  deleteNode: (id: string) => void;
+  /** Ohne `art` gilt: Frage und Bemerkung sind Texteingaben (ein Schritt je Feld), alles andere ändert ohne Schritt */
+  updateNode: (id: string, data: Partial<DecisionNodeData>, art?: Schrittart) => void;
+  /** LB-3: legt eine Option mit Platzhalter an und wählt sie */
+  addOption: (frageId: string) => { edgeId: string; nodeId: string };
+  /** LB-22: löscht die Option, ihr Ziel und alles dahinter */
+  deleteOption: (edgeId: string) => void;
+  /** LB-23: löscht die Frage und alles dahinter; die Frage bleibt als Platzhalter */
+  deleteQuestion: (nodeId: string) => void;
+  /** LB-50: Farbe der Frage und aller Fragen dahinter; ein Schritt „Farbe geändert“ */
+  faerbe: (nodeId: string, index: number) => void;
+  /** Roh, ohne Schritt: React Flow und das automatische Anordnen (LB-36) */
   setNodes: (nodes: DecisionNode[]) => void;
 
   // Actions - Edges
-  updateEdge: (id: string, data: Partial<DecisionEdgeData>) => void;
+  /** Ohne `art` gilt: Name und Begründung sind Texteingaben, Beschriftung ziehen ändert ohne Schritt */
+  updateEdge: (id: string, data: Partial<DecisionEdgeData>, art?: Schrittart) => void;
   setEdges: (edges: DecisionEdge[]) => void;
 
   // Actions - Selection
@@ -158,7 +200,29 @@ export interface DecisionStore {
   passeReiterAn: () => void;
 
   // Actions - File
+  /** Roh: setzt zurück, ohne Schritt und Meldung */
   newTree: () => void;
+  /** LB-46: „Neu“ ohne Nachfrage, ein Schritt, Meldung „Neuer Baum begonnen.“ */
+  neuBeginnen: () => void;
+  /** Roh: setzt eine Datei oder die Browser-Sicherung ein, ohne Schritt */
   loadTree: (file: DecisionFileSchema) => void;
+  /** LB-47: Datei laden ist ein Schritt, ohne Meldung */
+  ladeDatei: (file: DecisionFileSchema) => void;
+  /** LB-38: `true`, wenn es etwas zurückzunehmen gab */
+  rueckgaengig: () => boolean;
+  wiederholen: () => boolean;
+  /** Ein Textfeld hat den Fokus verloren: die Eingabe ist ein abgeschlossener Schritt */
+  schliesseTextschritt: () => void;
+  /** Ein Ziehen mit der Maus beginnt bzw. endet (Frage oder Beschriftung): ein Schritt „Verschoben“ */
+  beginneZiehen: () => void;
+  beendeZiehen: () => void;
+  schliesseMeldung: () => void;
+  /** Leert den Verlauf (Grundzustand, Tests) */
+  leereVerlauf: () => void;
+  /** LB-64: erster Start, Text wird zur Wurzelfrage; `false` bei leerem Text */
+  legeFrageAn: (text: string) => boolean;
+  fordereFokus: (id: string, ziel?: 'feld' | 'optionKnopf') => void;
+  fokusErledigt: () => void;
+  sichtErledigt: () => void;
   toFileSchema: () => DecisionFileSchema;
 }

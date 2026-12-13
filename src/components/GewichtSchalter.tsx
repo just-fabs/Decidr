@@ -4,6 +4,7 @@ import { GEWICHT_STUFEN, eigenerWertText, gewichtName } from '@/utils/woerter';
 /**
  * LB-34, LB-34a, LB-34b, LB-85: Gewicht als Schalter leicht / mittel / stark.
  * Gespeichert wird weiter die Zahl 1, 2 oder 3 (LB-93).
+ * Am Handy steht der Schalter in eigener Zeile über die volle Breite, 44 px hoch (N-3).
  */
 export default function GewichtSchalter({
   weight,
@@ -32,11 +33,12 @@ export default function GewichtSchalter({
   };
 
   return (
-    <div className="flex shrink-0 flex-col items-start gap-1">
+    <div className="flex w-full shrink-0 flex-col items-start gap-1 md:w-auto">
       <div
         role="radiogroup"
         aria-label={name}
-        className="flex h-11 overflow-hidden rounded-md border border-lb-rahmen bg-aw-feld md:h-8"
+        // Rahmen als Innenkontur (Outline), damit die Felder die vollen 44 px Höhe behalten und nicht 42
+        className="flex h-11 w-full overflow-hidden rounded-md bg-aw-feld outline outline-1 -outline-offset-1 outline-lb-rahmen md:h-8 md:w-auto"
       >
         {GEWICHT_STUFEN.map((stufe, index) => {
           const gewaehlt = stufe.wert === weight;
@@ -52,7 +54,7 @@ export default function GewichtSchalter({
               tabIndex={tabIndexVon(stufe.wert)}
               onClick={() => onChange(stufe.wert)}
               onKeyDown={(e) => onKeyDown(e, index)}
-              className={`aw-fokus min-w-[3.25rem] flex-1 px-2 text-xs ${
+              className={`aw-fokus min-w-[3.25rem] flex-1 px-2 text-[15px] md:text-xs ${
                 gewaehlt
                   ? 'border-2 border-[#d4d4d4] bg-aw-reiter font-bold text-aw-text'
                   : 'font-normal text-aw-grau hover:bg-aw-gedrueckt'
