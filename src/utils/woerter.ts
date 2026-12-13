@@ -1,5 +1,5 @@
 import type { DecisionEdge, DecisionNode } from '@/types';
-import { berechneWertung, formatWertung, frageText, optionName, zahlDe } from '@/utils/auswertung';
+import { berechneWertung, formatWertung, frageText, optionName, wurzelId, zahlDe } from '@/utils/auswertung';
 import { folgefragenIds, istPlatzhalter } from '@/utils/baum';
 
 export { folgefragenIds };
@@ -144,7 +144,8 @@ export function anzeigeEdges(edges: DecisionEdge[], selectedEdgeId: string | nul
   }));
 }
 
-/** LB-50: Farbe der Frage und aller Fragen dahinter setzen; gibt neue `nodes` zurück. */
+/** LB-50: Farbe der Frage und aller Fragen dahinter setzen; die Wurzel übernimmt immer die
+ *  zuletzt gesetzte Farbe (E11). Gibt neue `nodes` zurück. */
 export function faerbeMitFolgefragen(
   nodes: DecisionNode[],
   edges: DecisionEdge[],
@@ -152,6 +153,8 @@ export function faerbeMitFolgefragen(
   colorIndex: number,
 ): DecisionNode[] {
   const ziele = new Set<string>([id, ...folgefragenIds(id, edges)]);
+  const wurzel = wurzelId(nodes, edges);
+  if (wurzel) ziele.add(wurzel);
   return nodes.map((n) => (ziele.has(n.id) ? { ...n, data: { ...n.data, colorIndex } } : n));
 }
 

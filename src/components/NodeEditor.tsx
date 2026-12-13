@@ -2,13 +2,20 @@ import { useEffect, useId, useRef } from 'react';
 import { Plus } from 'lucide-react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { NODE_COLORS, farbIndexVon } from '@/types';
+import { wurzelId } from '@/utils/auswertung';
 import { NEUE_FRAGE_ALT, istPlatzhalter } from '@/utils/baum';
+
+// E11: Die Startfrage hat keine eigene Farbwahl, sie übernimmt die Farbe einer gefärbten Frage
+export const HINWEIS_FARBE_STARTFRAGE =
+  'Die erste Frage hat keine eigene Farbwahl. Sie übernimmt die Farbe, sobald du eine andere Frage färbst.';
+export const HINWEIS_FARBE_FELDER = 'Gilt für diese Frage und alles dahinter. Die erste Frage übernimmt die Farbe.';
 
 export default function NodeEditor({ nodeId }: { nodeId: string }) {
   const frageId = useId();
   const bemerkungId = useId();
   const node = useDecisionStore((s) => s.nodes.find((n) => n.id === nodeId));
   const updateNode = useDecisionStore((s) => s.updateNode);
+  const istWurzel = useDecisionStore((s) => wurzelId(s.nodes, s.edges) === nodeId);
   const faerbeNode = useDecisionStore((s) => s.faerbe);
   const schliesseTextschritt = useDecisionStore((s) => s.schliesseTextschritt);
   const addOption = useDecisionStore((s) => s.addOption);
@@ -68,7 +75,16 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
         />
       </div>
 
-      <ColorPicker value={colorIndex} onChange={faerbe} />
+      {istWurzel ? (
+        <div className="space-y-1.5">
+          <span className="lb-feldname">Farbe</span>
+          <p className="text-xs text-aw-grau">
+            {HINWEIS_FARBE_STARTFRAGE}
+          </p>
+        </div>
+      ) : (
+        <ColorPicker value={colorIndex} onChange={faerbe} />
+      )}
 
       {/* LB-6: derselbe Knopf wie an der Frage im Baum, aber unabhängig vom Zoom */}
       <button
@@ -94,7 +110,7 @@ function ColorPicker({
   return (
     <div role="group" aria-labelledby={titelId} className="space-y-1.5">
       <span id={titelId} className="lb-feldname">Farbe</span>
-      <p className="text-xs text-aw-grau">Gilt für diese Frage und alles dahinter.</p>
+      <p className="text-xs text-aw-grau">{HINWEIS_FARBE_FELDER}</p>
       <div className="flex items-center gap-2 py-1 md:gap-3">
         {NODE_COLORS.map((color, index) => (
           <button

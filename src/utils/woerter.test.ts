@@ -188,9 +188,32 @@ describe('Namen für Vorlese-Programme (LB-83)', () => {
 describe('Farbe der Frage und alles dahinter (LB-50)', () => {
   it('färbt die Frage und alle Folgefragen, nichts davor oder daneben', () => {
     const neu = faerbeMitFolgefragen(nodes, edges, 'a', 2);
-    expect(neu.map((n) => n.data.colorIndex)).toEqual([undefined, 2, undefined, 2]);
+    // r = Wurzel übernimmt die Farbe, b (daneben) bleibt unverändert
+    expect(neu.map((n) => n.data.colorIndex)).toEqual([2, 2, undefined, 2]);
     // Eingabe bleibt unverändert
     expect(nodes.every((n) => n.data.colorIndex === undefined)).toBe(true);
+  });
+});
+
+describe('Wurzel übernimmt die letzte Färbung (E11)', () => {
+  it('letzte Aktion gewinnt, unabhängig von der Position', () => {
+    const a = faerbeMitFolgefragen(nodes, edges, 'a', 2);
+    const b = faerbeMitFolgefragen(a, edges, 'b', 3);
+    expect(b.map((n) => n.data.colorIndex)).toEqual([3, 2, 3, 2]);
+  });
+  it('Endfrage gefärbt: nur sie und die Wurzel ändern sich', () => {
+    const neu = faerbeMitFolgefragen(nodes, edges, 'c', 1);
+    expect(neu.map((n) => n.data.colorIndex)).toEqual([1, undefined, undefined, 1]);
+  });
+  it('id ist die Wurzel: kein Fehler, Frage und alles dahinter (der ganze Baum) werden gefärbt (R11-K1)', () => {
+    let neu: ReturnType<typeof faerbeMitFolgefragen> = [];
+    expect(() => {
+      neu = faerbeMitFolgefragen(nodes, edges, 'r', 2);
+    }).not.toThrow();
+    expect(neu.map((n) => n.data.colorIndex)).toEqual([2, 2, 2, 2]);
+  });
+  it('leerer Baum: kein Fehler', () => {
+    expect(faerbeMitFolgefragen([], [], 'x', 2)).toEqual([]);
   });
 });
 

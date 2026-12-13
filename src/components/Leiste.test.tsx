@@ -243,7 +243,9 @@ describe('Leiste „Frage“ (LB-50, LB-69, LB-70, Löschen in Rot mit Browser-D
     expect(namen).toEqual(['Frage', 'Bemerkung', 'Farbe']);
     const felder = [...host.querySelectorAll('textarea')].map((t) => t.placeholder);
     expect(felder).toEqual(['Wie lautet die Frage?', 'Was man dazu wissen sollte']);
-    expect(host.textContent).toContain('Gilt für diese Frage und alles dahinter.');
+    expect(host.textContent).toContain(
+      'Gilt für diese Frage und alles dahinter. Die erste Frage übernimmt die Farbe.',
+    );
   });
 
   it('Wurzel: kein Bezug, kein Löschen', () => {
@@ -274,7 +276,20 @@ describe('Leiste „Frage“ (LB-50, LB-69, LB-70, Löschen in Rot mit Browser-D
     const farbe = (id: string) => s().nodes.find((n) => n.id === id)!.data.colorIndex;
     expect(farbe(a)).toBe(2);
     expect(farbe(c)).toBe(2);
-    expect(farbe(wurzel)).toBeUndefined();
+    expect(farbe(wurzel)).toBe(2); // E11: Wurzel übernimmt die letzte Färbung
+  });
+
+  it('Wurzel: keine Farbfelder, nur Hinweistext (E11)', () => {
+    const { wurzel } = baum();
+    s().selectNode(wurzel);
+    render(<SidePanel />);
+    expect(knoepfe().some((b) => b.getAttribute('aria-label') === 'Grün')).toBe(false);
+    // R11-K2: der Feldname „Farbe“ bleibt in der Leiste der Wurzel stehen
+    const namen = [...host.querySelectorAll('label, .lb-feldname')].map((e) => e.textContent);
+    expect(namen).toEqual(['Frage', 'Bemerkung', 'Farbe']);
+    expect(host.textContent).toContain(
+      'Die erste Frage hat keine eigene Farbwahl. Sie übernimmt die Farbe, sobald du eine andere Frage färbst.',
+    );
   });
 
   it('Löschen: „Frage löschen“ grau (kein Rot), sofort, ohne Browser-Dialog (LB-25, LB-26)', () => {
