@@ -7,7 +7,7 @@ A visual tool for mapping out a decision as a tree of questions and options, wei
 ![Decidr on a desktop screen: the tree "Wo soll Decidr laufen?" with three options; the header bar shows undo, redo and help, and a new option is open in the side panel on the right](.github/readme/desktop.png)
 
 <p align="center">
-  <img src=".github/readme/mobile.png" alt="Decidr on a phone: the header bar with undo, redo and help; the sheet for the option &quot;Nur im Heimnetz&quot; is open from the bottom" width="320">
+  <img src=".github/readme/mobile.png" alt="Decidr on a phone: the header bar with undo, redo and help; the sheet for the option &quot;Nur im Heimnetz&quot; is open from the bottom, showing the argument is open from the bottom"quot;Kostet nichtsis open from the bottom"quot; with its weight switch is open from the bottom"quot;leicht / mittel / starkis open from the bottom"quot;" width="320">
 </p>
 
 ## Features
@@ -22,7 +22,7 @@ A visual tool for mapping out a decision as a tree of questions and options, wei
     <img src=".github/readme/undo.png" alt="Decidr after deleting the option &quot;Eigener Server&quot;: a message at the bottom says so and offers &quot;Rückgängig&quot;; &quot;Rückgängig&quot; in the header bar is active" width="720">
 
 - **Undo / redo**: "Rückgängig" and "Wiederholen" in the header bar, or Ctrl+Z and Ctrl+Y (Ctrl+Shift+Z also redoes; Cmd on a Mac). The last 50 steps are kept until the page is reloaded. Deleting, "Neu" and "Laden" are steps too: none of them asks first, and you can take each one back. Below 1440 px wide, the two buttons show only their icon (name and tooltip stay).
-- **Introduction and help**: on the very first start, an example tree ("Beispiel: Sommerurlaub") is loaded and a short tour ("Rundgang") walks through it; it can be skipped. "Hilfe" (the question-mark button, last in the header bar) explains the main functions, including "Rückgängig", and starts the tour again. The tour then runs on the example, and your own tree, its undo history and the auto-save stay as they were.
+- **Introduction and help**: on the very first start, an example tree ("Beispiel: Sommerurlaub") is loaded and a short tour ("Rundgang") walks through it; it can be skipped. "Hilfe" (the question-mark button in the header bar) explains the main functions, including "Rückgängig", and starts the tour again. The tour then runs on the example, and your own tree, its undo history and the auto-save stay as they were.
 
     <img src=".github/readme/tour.png" alt="Decidr on first start: the example tree &quot;Beispiel: Sommerurlaub&quot; with the tour on step 2 of 10; the question is highlighted and a card explains it" width="720">
 
