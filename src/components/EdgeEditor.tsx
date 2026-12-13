@@ -4,7 +4,8 @@ import { useDecisionStore } from '@/store/useDecisionStore';
 import type { ProConItem } from '@/types';
 import { istPlatzhalter } from '@/utils/baum';
 import { frageText } from '@/utils/auswertung';
-import { OHNE_ARGUMENTE, wertungZeile } from '@/utils/woerter';
+import { ohneArgumenteText, wertungZeile } from '@/utils/woerter';
+import { useT, type TFunktion } from '@/i18n';
 import { SCHRITT } from '@/utils/verlauf';
 import GewichtSchalter from './GewichtSchalter';
 
@@ -14,6 +15,7 @@ function createItemId(): string {
 }
 
 export default function EdgeEditor({ edgeId }: { edgeId: string }) {
+  const t = useT();
   const nameId = useId();
   const begruendungId = useId();
   const edge = useDecisionStore((s) => s.edges.find((e) => e.id === edgeId));
@@ -82,7 +84,7 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <label htmlFor={nameId} className="lb-feldname">Name der Option</label>
+        <label htmlFor={nameId} className="lb-feldname">{t('option.name')}</label>
         <input
           id={nameId}
           ref={nameRef}
@@ -98,12 +100,12 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
             clearSelection();
           }}
           className="field-input"
-          placeholder="Wie heißt die Option?"
+          placeholder={t('option.name.platzhalter')}
         />
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor={begruendungId} className="lb-feldname">Warum diese Option?</label>
+        <label htmlFor={begruendungId} className="lb-feldname">{t('option.begruendung')}</label>
         <textarea
           id={begruendungId}
           value={reasoning}
@@ -111,16 +113,17 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
           onBlur={schliesseTextschritt}
           className="field-textarea"
           rows={3}
-          placeholder="Kurz in eigenen Worten"
+          placeholder={t('option.begruendung.platzhalter')}
         />
       </div>
 
       {/* Intro-Rundgang Schritt 4: Dafür bis Wertung dieser Option */}
       <div data-intro="argumente" className="space-y-4">
         <ArgumentGruppe
-          titel="Dafür"
-          knopf="Argument dafür"
-          platzhalter="Was spricht dafür?"
+          t={t}
+          titel={t('option.dafuer')}
+          knopf={t('option.dafuer.neu')}
+          platzhalter={t('option.dafuer.platzhalter')}
           items={pros}
           neuId={neuesArgumentId}
           onAdd={() => addItem('pros')}
@@ -129,9 +132,10 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
         />
 
         <ArgumentGruppe
-          titel="Dagegen"
-          knopf="Argument dagegen"
-          platzhalter="Was spricht dagegen?"
+          t={t}
+          titel={t('option.dagegen')}
+          knopf={t('option.dagegen.neu')}
+          platzhalter={t('option.dagegen.platzhalter')}
           items={cons}
           neuId={neuesArgumentId}
           onAdd={() => addItem('cons')}
@@ -146,14 +150,14 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
             <span className="text-xs text-aw-grau">{zeile.neben}</span>
           </p>
         ) : (
-          <p className="text-sm text-aw-grau">{OHNE_ARGUMENTE}</p>
+          <p className="text-sm text-aw-grau">{ohneArgumenteText()}</p>
         )}
       </div>
 
       {/* LB-16: Folgefrage */}
       {ziel && (
         <div className="space-y-1.5">
-          <span className="lb-feldname">Folgefrage</span>
+          <span className="lb-feldname">{t('option.folgefrage')}</span>
           {zielIstPlatzhalter ? (
             <button
               type="button"
@@ -164,7 +168,7 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
               className="aw-fokus flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed py-0 border-lb-rahmen px-3 text-[13px] font-semibold text-aw-text hover:bg-aw-gedrueckt max-md:min-h-11"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Folgefrage
+              {t('option.folgefrage.neu')}
             </button>
           ) : (
             <button
@@ -172,7 +176,7 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
               onClick={() => selectNode(ziel.id)}
               className="aw-fokus flex min-h-9 w-full items-center rounded-md border border-lb-rahmen bg-aw-feld px-3 py-1.5 text-left text-[13px] font-semibold text-aw-text hover:bg-aw-gedrueckt max-md:min-h-11"
             >
-              <span className="break-words">Zur Folgefrage: {frageText(ziel)}</span>
+              <span className="break-words">{t('option.folgefrage.zu', { text: frageText(ziel) })}</span>
             </button>
           )}
         </div>
@@ -182,6 +186,7 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
 }
 
 function ArgumentGruppe({
+  t,
   titel,
   knopf,
   platzhalter,
@@ -191,6 +196,7 @@ function ArgumentGruppe({
   onUpdate,
   onRemove,
 }: {
+  t: TFunktion;
   titel: string;
   knopf: string;
   platzhalter: string;
@@ -206,6 +212,7 @@ function ArgumentGruppe({
       <span id={titelId} className="lb-feldname">{titel}</span>
       {items.map((item) => (
         <ArgumentRow
+          t={t}
           key={item.id}
           item={item}
           platzhalter={platzhalter}
@@ -227,12 +234,14 @@ function ArgumentGruppe({
 }
 
 function ArgumentRow({
+  t,
   item,
   platzhalter,
   fokus,
   onUpdate,
   onRemove,
 }: {
+  t: TFunktion;
   item: ProConItem;
   platzhalter: string;
   fokus: boolean;
@@ -240,8 +249,8 @@ function ArgumentRow({
   onRemove: () => void;
 }) {
   const entfernen = item.text.trim() === ''
-    ? 'Argument ohne Text entfernen'
-    : `Argument „${item.text.trim()}“ entfernen`;
+    ? t('argument.entfernen.ohne')
+    : t('argument.entfernen', { text: item.text.trim() });
   const schliesseTextschritt = useDecisionStore((s) => s.schliesseTextschritt);
 
   return (

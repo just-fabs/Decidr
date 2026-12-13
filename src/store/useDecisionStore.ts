@@ -6,7 +6,8 @@ import type {
   ProConItem,
 } from '@/types';
 import { startFrageId } from '@/utils/auswertung';
-import { folgefragenIds, istPlatzhalter, wurzelId } from '@/utils/baum';
+import { TITEL_VORGABEN, folgefragenIds, istPlatzhalter, istTitelVorgabe, wurzelId } from '@/utils/baum';
+import { tr, type Msg } from '@/i18n';
 import { faerbeMitFolgefragen, meldungFrage, meldungOption } from '@/utils/woerter';
 import {
   SCHRITT,
@@ -22,6 +23,7 @@ import {
   wiederhole as verlaufWiederhole,
   type Schnappschuss,
   type Schrittart,
+  type SchrittName,
 } from '@/utils/verlauf';
 
 function createId(): string {
@@ -95,13 +97,13 @@ function textArtEdge(data: object): Schrittart | undefined {
 export const useDecisionStore = create<DecisionStore>((set, get) => {
   const stand = (): Schnappschuss => schnappschuss(get());
 
-  const sage = (text: string) => ({ text, nr: ++ansageZaehler });
+  const sage = (msg: Msg) => ({ msg, nr: ++ansageZaehler });
 
   /**
    * Führt eine Änderung aus und legt sie als einen Schritt in den Verlauf (LB-35).
    * Ändert sich dabei nichts, entsteht kein Schritt. Ein neuer Schritt schließt die Meldung (LB-30).
    */
-  const schritt = (name: string, aendern: () => void): boolean => {
+  const schritt = (name: SchrittName, aendern: () => void): boolean => {
     const davor = stand();
     const epoche = get().verlauf.epoche;
     aendern();
@@ -112,7 +114,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
   };
 
   /** Eingabe in ein Textfeld: ein Schritt je Feld, vom ersten Tastendruck, bis das Feld den Fokus verliert */
-  const textSchritt = (schluessel: string, name: string, aendern: () => void): void => {
+  const textSchritt = (schluessel: string, name: SchrittName, aendern: () => void): void => {
     const davor = stand();
     aendern();
     const danach = stand();
@@ -131,10 +133,10 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
   };
 
   const zeigeMeldung = (
-    text: string,
+    msg: Msg,
     art: 'geloescht' | 'neu',
     ziel: { typ: 'frage' | 'option'; id: string } | null,
-  ) => set({ meldung: { nr: ++meldungZaehler, text, art, ziel }, ansage: sage(text) });
+  ) => set({ meldung: { nr: ++meldungZaehler, msg, art, ziel }, ansage: sage(msg) });
 
   /** LB-38, LB-39: zeigt einen Stand aus dem Verlauf; Zoom und Lage der Ansicht bleiben */
   const zeigeStand = (neu: Schnappschuss, neuAnordnen: boolean) => {
@@ -165,7 +167,8 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
   };
 
   return {
-    title: 'Neue Entscheidung',
+    // SP-27: Die Vorgabe kommt in der Sprache, die beim Start gilt, und ist danach Wert im Baum
+    title: tr('kopf.titel.vorgabe'),
     nodes: initialNodes,
     edges: initialEdges,
     viewMode: 'normal',
@@ -185,7 +188,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
     verlauf: leererVerlauf(),
     zieht: false,
     meldung: null,
-    ansage: { text: '', nr: 0 },
+    ansage: { msg: null, nr: 0 },
     neuAnordnen: 0,
 
     // LB-35: Titel ändern ist ein Schritt je Feld
@@ -267,7 +270,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
           optionAngelegtVon: { edgeId, frageId },
         })),
       );
-      set({ ansage: sage(SCHRITT.optionAngelegt) });
+      set({ ansage: sage({ key: SCHRITT.optionAngelegt }) });
       return { edgeId, nodeId: newId };
     },
 
@@ -413,7 +416,8 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
     newTree: () => {
       const rootId = createId();
       set({
-        title: 'Neue Entscheidung',
+        // SP-27: neue Vorgabe in der gerade aktiven Sprache
+        title: tr('kopf.titel.vorgabe'),
         nodes: [createDefaultNode(rootId)],
         edges: [],
         selectedNodeId: null,
@@ -431,7 +435,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
     neuBeginnen: () => {
       // S3-1, R15-K5: Auf einem leeren neuen Baum ändert „Neu“ nichts: kein Schritt, keine Meldung
       const jetzt = get();
-      if (jetzt.title === 'Neue Entscheidung' && jetzt.nodes.length === 1 && jetzt.edges.length === 0) {
+      if (TITEL_VORGABEN.includes(jetzt.title) && jetzt.nodes.length === 1 && jetzt.edges.length === 0) {
         const { question, remark, colorIndex } = jetzt.nodes[0].data;
         if (question === '' && remark === '' && colorIndex === undefined) return;
       }
@@ -444,7 +448,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
         const gebucht = buche(state.verlauf, SCHRITT.neuBegonnen, davor, danach, epoche);
         return { verlauf: ansichtWechselt ? neueAnsicht(gebucht) : gebucht };
       });
-      zeigeMeldung('Neuer Baum begonnen.', 'neu', null);
+      zeigeMeldung({ key: 'meldung.neu' }, 'neu', null);
     },
 
     // Roh: setzt den Stand aus einer Datei oder der Browser-Sicherung ein, ohne Schritt (Wiederherstellen beim Start)
@@ -479,7 +483,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
       schritt(SCHRITT.frageAngelegt, () =>
         set({
           nodes: state.nodes.map((n) => (n.id === rootId ? { ...n, data: { ...n.data, question: frage } } : n)),
-          title: state.title.trim() === 'Neue Entscheidung' ? frage : state.title,
+          title: istTitelVorgabe(state.title) ? frage : state.title,
           fokus: { id: rootId, ziel: 'optionKnopf' },
           einpassen: state.einpassen + 1,
         }),
@@ -498,7 +502,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
       if (!umkehr) return false;
       set({ verlauf: umkehr.verlauf });
       zeigeStand(umkehr.stand, umkehr.neuAnordnen);
-      set({ ansage: sage(`Rückgängig: ${umkehr.name}`) });
+      set({ ansage: sage({ key: 'ansage.rueckgaengig', werte: { step: { key: umkehr.name } } }) });
       return true;
     },
 
@@ -508,7 +512,7 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
       if (!umkehr) return false;
       set({ verlauf: umkehr.verlauf });
       zeigeStand(umkehr.stand, umkehr.neuAnordnen);
-      set({ ansage: sage(`Wiederholen: ${umkehr.name}`) });
+      set({ ansage: sage({ key: 'ansage.wiederholen', werte: { step: { key: umkehr.name } } }) });
       return true;
     },
 
@@ -536,6 +540,9 @@ export const useDecisionStore = create<DecisionStore>((set, get) => {
     },
 
     schliesseMeldung: () => set({ meldung: null }),
+
+    // SP-37: nach dem Wechsel liest der Statusbereich „Language: English“ bzw. „Sprache: Deutsch“ vor; der Wechsel ist kein Schritt (SP-17)
+    sageSprache: () => set({ ansage: sage({ key: 'sprache.ansage' }) }),
 
     leereVerlauf: () => {
       ziehDavor = null;

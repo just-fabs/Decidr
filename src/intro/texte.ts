@@ -48,9 +48,7 @@ export const TEXTE = {
   'tour.ende.text.wiederholung':
     'Diese Erklärung findest du jederzeit unter „Hilfe“. Gleich siehst du wieder deinen eigenen Baum.',
 
-  // Hilfe
-  'hilfe.knopf': 'Hilfe',
-  'hilfe.knopf.titel': 'Hilfe und Rundgang',
+  // Hilfe (der Hilfe-Knopf in der Kopfleiste steht seit E12 im Wörterbuch: `hilfe.knopf`, `hilfe.knopf.titel`)
   'hilfe.titel': 'Hilfe',
   'hilfe.schliessen': 'Schließen',
   'hilfe.einleitung': 'So funktioniert Decidr in Kürze.',

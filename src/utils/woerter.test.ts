@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import type { DecisionEdge, DecisionNode } from '@/types';
 import { NODE_COLORS } from '@/types';
+import { tr } from '@/i18n';
 import {
-  ARIA_LABELS,
+  ariaLabels,
   anzeigeEdges,
   anzeigeNodes,
   GEWICHT_STUFEN,
@@ -95,36 +96,36 @@ describe('folgefragenIds', () => {
 
 describe('Meldung nach dem Löschen (LB-27)', () => {
   it('Frage mit Folgefragen: „… und 1 Folgefrage gelöscht.“', () => {
-    expect(meldungFrage(nodes[1], nodes, edges)).toBe('Frage „Welche Adresse?“ und 1 Folgefrage gelöscht.');
+    expect(tr(meldungFrage(nodes[1], nodes, edges))).toBe('Frage „Welche Adresse?“ und 1 Folgefrage gelöscht.');
   });
   it('Frage ohne Folgefragen: „… gelöscht.“', () => {
-    expect(meldungFrage(nodes[3], nodes, edges)).toBe('Frage „Noch tiefer?“ gelöscht.');
+    expect(tr(meldungFrage(nodes[3], nodes, edges))).toBe('Frage „Noch tiefer?“ gelöscht.');
   });
   it('Frage ohne Text: „Frage ohne Text“, ohne Anführungszeichen', () => {
-    expect(meldungFrage(nodes[2], nodes, edges)).toBe('Frage ohne Text gelöscht.');
+    expect(tr(meldungFrage(nodes[2], nodes, edges))).toBe('Frage ohne Text gelöscht.');
   });
   it('zählt Folgefragen im Plural und lässt Platzhalter weg', () => {
     const tief = [...nodes, node('d', 'Noch eine?'), node('p')];
     const mehr = [...edges, edge('e4', 'c', 'd', 'x'), edge('e5', 'c', 'p', 'y')];
     // hinter „Welche Adresse?“: c, d (echt) und p (Platzhalter)
-    expect(meldungFrage(tief[1], tief, mehr)).toBe('Frage „Welche Adresse?“ und 2 Folgefragen gelöscht.');
+    expect(tr(meldungFrage(tief[1], tief, mehr))).toBe('Frage „Welche Adresse?“ und 2 Folgefragen gelöscht.');
   });
   it('kürzt lange Texte auf 40 Zeichen', () => {
     const lang = node('z', 'x'.repeat(50));
-    expect(meldungFrage(lang, [lang], [])).toBe(`Frage „${'x'.repeat(40)}…“ gelöscht.`);
+    expect(tr(meldungFrage(lang, [lang], []))).toBe(`Frage „${'x'.repeat(40)}…“ gelöscht.`);
   });
   it('Option, dahinter nur ein Platzhalter: „Option ohne Namen gelöscht.“ bzw. mit Namen in Anführungszeichen', () => {
-    expect(meldungOption(edges[1], nodes, edges)).toBe('Option ohne Namen gelöscht.');
+    expect(tr(meldungOption(edges[1], nodes, edges))).toBe('Option ohne Namen gelöscht.');
     const benannt = edge('e9', 'r', 'b', 'Netlify');
-    expect(meldungOption(benannt, nodes, [...edges, benannt])).toBe('Option „Netlify“ gelöscht.');
+    expect(tr(meldungOption(benannt, nodes, [...edges, benannt]))).toBe('Option „Netlify“ gelöscht.');
   });
   it('Option mit Folgefragen: die Zielfrage zählt mit', () => {
-    expect(meldungOption(edges[0], nodes, edges)).toBe('Option „Tailnet“ und 2 Folgefragen gelöscht.');
-    expect(meldungOption(edges[2], nodes, edges)).toBe('Option „Caddy“ und 1 Folgefrage gelöscht.');
+    expect(tr(meldungOption(edges[0], nodes, edges))).toBe('Option „Tailnet“ und 2 Folgefragen gelöscht.');
+    expect(tr(meldungOption(edges[2], nodes, edges))).toBe('Option „Caddy“ und 1 Folgefrage gelöscht.');
   });
   it('enthält keines der abgelösten Wörter und keine Frage mehr', () => {
-    for (const n of nodes) expect(meldungFrage(n, nodes, edges)).not.toMatch(/Knoten|Kind|Kante|\?$/);
-    for (const e of edges) expect(meldungOption(e, nodes, edges)).not.toMatch(/Knoten|Kind|Kante|löschen\?/);
+    for (const n of nodes) expect(tr(meldungFrage(n, nodes, edges))).not.toMatch(/Knoten|Kind|Kante|\?$/);
+    for (const e of edges) expect(tr(meldungOption(e, nodes, edges))).not.toMatch(/Knoten|Kind|Kante|löschen\?/);
   });
 });
 
@@ -168,6 +169,7 @@ describe('Namen für Vorlese-Programme (LB-83)', () => {
     expect(optionAriaLabel(edges[1])).toBe('Option: Option ohne Namen, noch nicht bewertet');
   });
   it('React-Flow-Beschriftungen sind deutsch und ohne die englischen Standardwörter', () => {
+    const ARIA_LABELS = ariaLabels();
     const texte = Object.values(ARIA_LABELS).map((v) =>
       typeof v === 'function' ? (v as (a: object) => string)({ direction: 'left', x: 1, y: 2 }) : v,
     );
@@ -219,7 +221,7 @@ describe('Wurzel übernimmt die letzte Färbung (E11)', () => {
 
 describe('Farben (LB-53, F1 = A)', () => {
   it('Index 0 bis 3: Grau, Hellgrau, Grün, Gelb mit den Werten der Spec', () => {
-    expect(NODE_COLORS.map((c) => c.name)).toEqual(['Grau', 'Hellgrau', 'Grün', 'Gelb']);
+    expect(NODE_COLORS.map((c) => tr(c.schluessel))).toEqual(['Grau', 'Hellgrau', 'Grün', 'Gelb']);
     expect(NODE_COLORS.map((c) => [c.feld, c.flaeche, c.linie])).toEqual([
       ['#737373', '#262626', '#737373'],
       ['#a3a3a3', '#3a3a3a', '#a3a3a3'],

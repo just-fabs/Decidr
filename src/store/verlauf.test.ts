@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useDecisionStore } from '@/store/useDecisionStore';
+import { tr } from '@/i18n';
 import { validateFileSchema } from '@/utils/fileIO';
 import { SCHRITT, schnappschuss } from '@/utils/verlauf';
 import datei from '@/utils/__fixtures__/main-datei.decidr.json';
@@ -17,7 +18,7 @@ const dateiInhalt = () => {
   const f = s().toFileSchema();
   return JSON.stringify({ version: f.version, title: f.title, nodes: f.nodes, edges: f.edges });
 };
-const namen = () => s().verlauf.zurueck.map((x) => x.name);
+const namen = () => s().verlauf.zurueck.map((x) => tr(x.name));
 
 /** Wurzel „Wo hosten?“, Option „Tailnet“ → „Welche Adresse?“ → Option „Caddy“, dazu Option „Netlify“ (Platzhalter) */
 function baum() {
@@ -51,13 +52,13 @@ function pruefeSchritt(name: string, tu: () => void) {
   expect(s().rueckgaengig()).toBe(true);
   expect(stand()).toBe(davor);
   expect(namen()).toEqual([]);
-  expect(s().verlauf.vor.map((x) => x.name)).toEqual([name]);
-  expect(s().ansage.text).toBe(`Rückgängig: ${name}`);
+  expect(s().verlauf.vor.map((x) => tr(x.name))).toEqual([name]);
+  expect(tr(s().ansage.msg!)).toBe(`Rückgängig: ${name}`);
 
   expect(s().wiederholen()).toBe(true);
   expect(stand()).toBe(danach);
   expect(namen()).toEqual([name]);
-  expect(s().ansage.text).toBe(`Wiederholen: ${name}`);
+  expect(tr(s().ansage.msg!)).toBe(`Wiederholen: ${name}`);
 }
 
 beforeEach(() => {
@@ -395,7 +396,7 @@ describe('Kein Datenverlust: Neu, Laden, Löschen mit allem dahinter lassen sich
     const vorher = dateiInhalt();
     s().neuBeginnen();
     expect(s().nodes).toHaveLength(1);
-    expect(s().meldung?.text).toBe('Neuer Baum begonnen.');
+    expect(tr(s().meldung!.msg)).toBe('Neuer Baum begonnen.');
     s().rueckgaengig();
     expect(dateiInhalt()).toBe(vorher);
     expect(s().meldung).toBeNull();
@@ -465,21 +466,16 @@ describe('Meldung (LB-27, LB-30, LB-31, LB-46)', () => {
   it('nach „Option löschen“ steht die Meldung mit dem Text aus der Spec, das Ziel für den Fokus ist die Frage davor', () => {
     const { wurzel, b } = baum();
     s().deleteOption(b.edgeId);
-    expect(s().meldung).toMatchObject({
-      text: 'Option „Netlify“ gelöscht.',
-      art: 'geloescht',
-      ziel: { typ: 'frage', id: wurzel },
-    });
-    expect(s().ansage.text).toBe('Option „Netlify“ gelöscht.');
+    expect(s().meldung).toMatchObject({ art: 'geloescht', ziel: { typ: 'frage', id: wurzel } });
+    expect(tr(s().meldung!.msg)).toBe('Option „Netlify“ gelöscht.');
+    expect(tr(s().ansage.msg!)).toBe('Option „Netlify“ gelöscht.');
   });
 
   it('nach „Frage löschen“ ist das Ziel für den Fokus die Option vor der gelöschten Frage', () => {
     const { a } = baum();
     s().deleteQuestion(a.nodeId);
-    expect(s().meldung).toMatchObject({
-      text: 'Frage „Welche Adresse?“ gelöscht.',
-      ziel: { typ: 'option', id: a.edgeId },
-    });
+    expect(s().meldung).toMatchObject({ ziel: { typ: 'option', id: a.edgeId } });
+    expect(tr(s().meldung!.msg)).toBe('Frage „Welche Adresse?“ gelöscht.');
   });
 
   it('der nächste Schritt schließt die Meldung sofort; eine neue ersetzt die alte (höchstens eine)', () => {
@@ -490,7 +486,7 @@ describe('Meldung (LB-27, LB-30, LB-31, LB-46)', () => {
     expect(s().meldung).toBeNull();
     s().deleteOption(b.edgeId);
     s().neuBeginnen();
-    expect(s().meldung?.text).toBe('Neuer Baum begonnen.');
+    expect(tr(s().meldung!.msg)).toBe('Neuer Baum begonnen.');
     expect(s().meldung?.nr).toBeGreaterThan(erste.nr);
   });
 
@@ -508,7 +504,7 @@ describe('Meldung (LB-27, LB-30, LB-31, LB-46)', () => {
   it('„Option angelegt“ wird angesagt, gewählt wird weiter wie bisher (LB-86)', () => {
     const { wurzel } = baum();
     s().addOption(wurzel);
-    expect(s().ansage.text).toBe('Option angelegt');
+    expect(tr(s().ansage.msg!)).toBe('Option angelegt');
   });
 
   it('gleiche Ansagen hintereinander zählen als neu', () => {

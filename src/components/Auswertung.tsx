@@ -2,14 +2,15 @@ import { useCallback, useMemo, type KeyboardEvent } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import { X } from 'lucide-react';
 import { useDecisionStore } from '@/store/useDecisionStore';
+import { useSprache, useT } from '@/i18n';
 import {
-  LEERTEXTE,
   auswerten,
   formatWertung,
   fragenListe,
   frageText,
+  leertextText,
   wirksameFrageId,
-  zahlDe,
+  zahl,
   type Option,
 } from '@/utils/auswertung';
 
@@ -22,12 +23,16 @@ function useAuswertung() {
   const edges = useDecisionStore((s) => s.edges);
   const gemerkt = useDecisionStore((s) => s.auswertungFrageId);
   const frageId = wirksameFrageId(nodes, edges, gemerkt);
-  const ergebnis = useMemo(() => auswerten(frageId, edges), [frageId, edges]);
+  // Die Sätze und Ersatznamen entstehen in der aktiven Sprache; nach einem Wechsel neu zusammensetzen
+  const sprache = useSprache();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ergebnis = useMemo(() => auswerten(frageId, edges), [frageId, edges, sprache]);
   return { nodes, edges, frageId, ergebnis };
 }
 
 /** AW-3, AW-5, AW-51, AW-52: Leiste rechts (Rechner ab 768 px). */
 export function AuswertungLeiste({ inert }: { inert: boolean }) {
+  const t = useT();
   const schliesse = useDecisionStore((s) => s.schliesseAuswertung);
 
   const schliesseMitFokus = useCallback(() => {
@@ -58,12 +63,12 @@ export function AuswertungLeiste({ inert }: { inert: boolean }) {
           tabIndex={-1}
           className="text-lg font-bold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5f5f5]"
         >
-          Auswertung
+          {t('aw.titel')}
         </h2>
         <button
           type="button"
           onClick={schliesseMitFokus}
-          aria-label="Auswertung schließen"
+          aria-label={t('aw.schliessen')}
           className="aw-fokus flex h-11 w-11 items-center justify-center rounded-md text-aw-grau hover:bg-aw-gedrueckt hover:text-aw-text"
         >
           <X className="h-5 w-5" aria-hidden="true" />
@@ -78,12 +83,13 @@ export function AuswertungLeiste({ inert }: { inert: boolean }) {
 
 /** AW-42, AW-56: Reiterleiste am Handy. */
 export function Reiterleiste() {
+  const t = useT();
   const reiter = useDecisionStore((s) => s.reiter);
   const waehleReiter = useDecisionStore((s) => s.waehleReiter);
 
   const eintraege = [
-    { id: 'baum', label: 'Baum', panel: 'baum-flaeche' },
-    { id: 'auswertung', label: 'Auswertung', panel: 'auswertung' },
+    { id: 'baum', label: t('reiter.baum'), panel: 'baum-flaeche' },
+    { id: 'auswertung', label: t('reiter.auswertung'), panel: 'auswertung' },
   ] as const;
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -97,7 +103,7 @@ export function Reiterleiste() {
   return (
     <div
       role="tablist"
-      aria-label="Ansicht"
+      aria-label={t('reiter.name')}
       onKeyDown={onKeyDown}
       className="mx-4 mt-2 flex gap-1 rounded-lg bg-aw-feld p-1"
     >
@@ -127,6 +133,7 @@ export function Reiterleiste() {
 
 /** AW-11 bis AW-34: Inhalt, am Rechner in der Leiste, am Handy im Reiter. */
 export function AuswertungInhalt({ handy }: { handy: boolean }) {
+  const t = useT();
   const { nodes, edges, frageId, ergebnis } = useAuswertung();
   const setAuswertungFrage = useDecisionStore((s) => s.setAuswertungFrage);
   const waehleReiter = useDecisionStore((s) => s.waehleReiter);
@@ -171,7 +178,7 @@ export function AuswertungInhalt({ handy }: { handy: boolean }) {
       {/* AW-11: natives Auswahlfeld */}
       <div>
         <label htmlFor="auswertung-frage" className="mb-1 block text-xs font-semibold text-aw-grau">
-          Frage
+          {t('aw.frage')}
         </label>
         <select
           id="auswertung-frage"
@@ -198,13 +205,13 @@ export function AuswertungInhalt({ handy }: { handy: boolean }) {
           </>
         ) : (
           ergebnis.leertext && (
-            <p className="text-base text-aw-text">{LEERTEXTE[ergebnis.leertext]}</p>
+            <p className="text-base text-aw-text">{leertextText(ergebnis.leertext)}</p>
           )
         )}
       </div>
 
       {ergebnis.optionen.length > 0 && (
-        <ol aria-label="Rangfolge der Optionen" className="m-0 list-none p-0">
+        <ol aria-label={t('aw.liste')} className="m-0 list-none p-0">
           {ergebnis.optionen.map((o) => (
             <OptionZeile key={o.edgeId} option={o} />
           ))}
@@ -219,12 +226,12 @@ export function AuswertungInhalt({ handy }: { handy: boolean }) {
           handy ? 'h-11' : 'h-9'
         }`}
       >
-        Im Baum zeigen
+        {t('aw.zeigen')}
       </button>
 
       {/* AW-34 */}
       <p className="rounded-md bg-aw-feld p-3 text-[13px] leading-snug text-aw-grau">
-        So wird gerechnet: leicht zählt 1, mittel 2, stark 3 Punkte. Punkte dafür minus Punkte dagegen. Das ist dieselbe Zahl wie an der Option im Baum.
+        {t('aw.rechnung')}
       </p>
     </div>
   );
@@ -232,6 +239,7 @@ export function AuswertungInhalt({ handy }: { handy: boolean }) {
 
 /** AW-21, AW-22, AW-23, AW-30, AW-31, AW-32, AW-54 */
 function OptionZeile({ option: o }: { option: Option }) {
+  const t = useT();
   return (
     <li className="border-b border-aw-linie py-3 first:pt-0 last:border-b-0">
       <div className="flex items-start gap-2">
@@ -239,11 +247,11 @@ function OptionZeile({ option: o }: { option: Option }) {
         {o.bewertet ? (
           <span className="flex shrink-0 items-center gap-2">
             {o.marke === 'vorne' && (
-              <span className="rounded-full bg-aw-vorne px-2 py-0.5 text-[11px] font-bold text-white">Vorne</span>
+              <span className="rounded-full bg-aw-vorne px-2 py-0.5 text-[11px] font-bold text-white">{t('aw.marke.vorne')}</span>
             )}
             {o.marke === 'gleichstand' && (
               <span className="rounded-full bg-aw-gedrueckt px-2 py-0.5 text-[11px] font-bold text-aw-text">
-                Gleichstand
+                {t('aw.marke.gleich')}
               </span>
             )}
             <span
@@ -251,7 +259,7 @@ function OptionZeile({ option: o }: { option: Option }) {
                 o.marke === 'vorne' ? 'text-aw-wertung' : 'text-aw-text'
               }`}
             >
-              <span className="sr-only">Wertung </span>
+              <span className="sr-only">{t('aw.wertung.vorlesen')} </span>
               {formatWertung(o.wertung)}
             </span>
           </span>
@@ -272,12 +280,12 @@ function OptionZeile({ option: o }: { option: Option }) {
             <div className="absolute left-1/2 top-0 h-full w-0.5 -translate-x-1/2 bg-aw-grau" />
           </div>
           <div className="mt-1 flex justify-between whitespace-nowrap text-xs tabular-nums text-aw-grau">
-            <span>dagegen {zahlDe(o.con)}</span>
-            <span>dafür {zahlDe(o.pro)}</span>
+            <span>{t('aw.dagegen', { against: zahl(o.con) })}</span>
+            <span>{t('aw.dafuer', { for: zahl(o.pro) })}</span>
           </div>
         </>
       ) : (
-        <p className="mt-1 text-sm text-aw-blass">noch nicht bewertet</p>
+        <p className="mt-1 text-sm text-aw-blass">{t('aw.offen')}</p>
       )}
     </li>
   );

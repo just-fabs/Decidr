@@ -21,7 +21,8 @@ import { useAutoLayout } from '@/hooks/useAutoLayout';
 import { useIstHandy } from '@/hooks/useIstHandy';
 import type { DecisionNode, DecisionEdge, DecisionNodeData } from '@/types';
 import { farbeVon } from '@/types';
-import { ARIA_LABELS, anzeigeEdges, anzeigeNodes } from '@/utils/woerter';
+import { ariaLabels, anzeigeEdges, anzeigeNodes } from '@/utils/woerter';
+import { useSprache } from '@/i18n';
 import { istPlatzhalter } from '@/utils/baum';
 import { PLATZHALTER_MASSE } from '@/utils/layout';
 import { verschiebung, zentrierung, type Rechteck } from '@/utils/ansicht';
@@ -300,15 +301,20 @@ export default function Canvas() {
   );
 
   // LB-83: Namen für Vorlese-Programme; nur für die Anzeige, nie gespeichert
-  const nodesMitName = useMemo(() => anzeigeNodes(nodes, edges, selectedNodeId), [nodes, edges, selectedNodeId]);
-  const edgesMitName = useMemo(() => anzeigeEdges(edges, selectedEdgeId), [edges, selectedEdgeId]);
+  // E12: Namen und Rollenwörter in der aktiven Sprache; nach einem Wechsel neu zusammensetzen
+  const sprache = useSprache();
+  /* eslint-disable react-hooks/exhaustive-deps */
+  const nodesMitName = useMemo(() => anzeigeNodes(nodes, edges, selectedNodeId), [nodes, edges, selectedNodeId, sprache]);
+  const edgesMitName = useMemo(() => anzeigeEdges(edges, selectedEdgeId), [edges, selectedEdgeId, sprache]);
+  const ariaLabelConfig = useMemo(() => ariaLabels(), [sprache]);
+  /* eslint-enable react-hooks/exhaustive-deps */
 
   return (
     <div ref={flaeche} className="absolute inset-0" onKeyDown={onTaste} data-zoom-klein={zoomKlein}>
       <ReactFlow
         nodes={nodesMitName}
         edges={edgesMitName}
-        ariaLabelConfig={ARIA_LABELS}
+        ariaLabelConfig={ariaLabelConfig}
         // Verbinden per Ziehen ist nirgends angeschlossen (kein onConnect); die Anschlusspunkte sind nur Anker
         nodesConnectable={false}
         // L5: Die Taste „Entf“/Rücktaste behandelt die App selbst (LB-32, `useTastenkuerzel`), auf demselben Weg wie die

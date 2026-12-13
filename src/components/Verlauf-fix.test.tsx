@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vite
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useDecisionStore } from '@/store/useDecisionStore';
+import { tr } from '@/i18n';
 import App from '@/App';
 import { merkeIntroGesehen } from '@/intro/merker';
 import { MELDUNG_MS } from '@/components/Meldung';
@@ -209,7 +210,7 @@ describe('R15-M1 in der Oberfläche: während eines Ziehens sind Rückgängig un
     act(() => s().setNodes(s().nodes.map((n) => (n.id === wurzel ? { ...n, position: { x: 321, y: 123 }, dragging: true } : n))));
     act(() => flow.props!.onNodeDragStop?.({} as never, {} as never, [] as never));
     expect(s().zieht).toBe(false);
-    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual(['Verschoben']);
+    expect(s().verlauf.zurueck.map((x) => tr(x.name))).toEqual(['Verschoben']);
     klick(kopf('Rückgängig'));
     expect(JSON.stringify(s().nodes.find((n) => n.id === wurzel)!.position)).toBe(davor);
   });
@@ -233,7 +234,7 @@ describe('R15-M1 in der Oberfläche: während eines Ziehens sind Rückgängig un
     maus(document, 'mousemove', 90, 80);
     maus(document, 'mouseup', 90, 80);
     expect(s().zieht).toBe(false);
-    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual(['Verschoben']);
+    expect(s().verlauf.zurueck.map((x) => tr(x.name))).toEqual(['Verschoben']);
     expect(s().edges.find((e) => e.id === a.edgeId)!.data).toHaveProperty('labelOffsetX');
     klick(kopf('Rückgängig'));
     expect(s().edges.find((e) => e.id === a.edgeId)!.data).not.toHaveProperty('labelOffsetX');
@@ -406,7 +407,7 @@ describe('S3-1: „Neu“ doppelt', () => {
     await warte();
     klick(neu());
     klick(neu());
-    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual(['Neu begonnen']);
+    expect(s().verlauf.zurueck.map((x) => tr(x.name))).toEqual(['Neu begonnen']);
     klick(kopf('Rückgängig'));
     expect(s().edges.some((e) => e.id === a.edgeId)).toBe(true);
     expect(s().nodes.length).toBe(3); // Wurzel und die beiden Ziele
@@ -434,7 +435,7 @@ describe('EE1/TB1: ein Schritt je Feld bis zum Fokusverlust', () => {
     act(() => titel.blur());
     act(() => titel.focus());
     tippe(titel, 'Eine');
-    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual(['Titel geändert', 'Titel geändert']);
+    expect(s().verlauf.zurueck.map((x) => tr(x.name))).toEqual(['Titel geändert', 'Titel geändert']);
     klick(kopf('Rückgängig'));
     expect(s().title).toBe('Ein');
   });
@@ -452,7 +453,7 @@ describe('EE1/TB1: ein Schritt je Feld bis zum Fokusverlust', () => {
     act(() => feld.blur());
     act(() => feld.focus());
     tippe(feld, 'Sonne!');
-    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual(['Argument angelegt', 'Argument geändert', 'Argument geändert']);
+    expect(s().verlauf.zurueck.map((x) => tr(x.name))).toEqual(['Argument angelegt', 'Argument geändert', 'Argument geändert']);
   });
 
   it('Tasten: Eingabehilfe-Ereignis allein entscheidet (tasteVon)', () => {

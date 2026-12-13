@@ -1,5 +1,6 @@
 import type { DecisionNode, DecisionEdge, ProConItem } from '@/types';
 import { istPlatzhalter, wurzelId } from '@/utils/baum';
+import { tr, zahlText, type Schluessel } from '@/i18n';
 
 export { wurzelId };
 
@@ -31,14 +32,14 @@ export function berechneWertung(
   return { pro, con, gesamt: pro - con, bewertet: pro > 0 || con > 0 };
 }
 
-/** R9-K3: Zahlen deutsch geschrieben („2,5“), überall gleich. */
-export function zahlDe(zahl: number): string {
-  return zahl.toLocaleString('de-DE');
+/** R9-K3, SP-39: Zahlen in der Schreibweise der aktiven Sprache (Deutsch „2,5“, Englisch „2.5“), überall gleich. */
+export function zahl(wert: number): string {
+  return zahlText(wert);
 }
 
 /** AW-17: „+3“, „0“, „-1“ (wie am Weg). */
 export function formatWertung(wert: number): string {
-  return `${wert > 0 ? '+' : ''}${zahlDe(wert)}`;
+  return `${wert > 0 ? '+' : ''}${zahl(wert)}`;
 }
 
 export type Marke = 'vorne' | 'gleichstand' | null;
@@ -46,7 +47,7 @@ export type Marke = 'vorne' | 'gleichstand' | null;
 export interface Option {
   edgeId: string;
   zielId: string;
-  /** AW-30: „Option ohne Namen“, wenn leer */
+  /** AW-30: Ersatztext „Option ohne Namen“ (in der aktiven Sprache), wenn leer */
   name: string;
   pro: number;
   con: number;
@@ -73,25 +74,34 @@ export interface Auswertung {
   leertext: Leertext | null;
 }
 
-export const LEERTEXTE: Record<Leertext, string> = {
-  'keine-option':
-    'Diese Frage hat noch keine Optionen. Leg mit „+ Option hinzufügen“ an der Frage eine an.',
-  'eine-option': 'Noch nichts zu vergleichen. Diese Frage hat erst eine Option.',
-  'zu-wenig-bewertet':
-    'Noch nichts zu vergleichen. Gib mindestens zwei Optionen dieser Frage ein Argument.',
-};
+/** Wörterbuch-Schlüssel der drei Leertexte (AW-29) */
+export const LEERTEXT_SCHLUESSEL = {
+  'keine-option': 'aw.leer.keine',
+  'eine-option': 'aw.leer.eine',
+  'zu-wenig-bewertet': 'aw.leer.wenig',
+} as const satisfies Record<Leertext, Schluessel>;
 
-export const NAME_OHNE = 'Option ohne Namen';
-export const FRAGE_OHNE = 'Frage ohne Text';
+/** Der Leertext in der aktiven Sprache */
+export function leertextText(art: Leertext): string {
+  return tr(LEERTEXT_SCHLUESSEL[art]);
+}
+
+/** SP-25: Ersatztexte für leere Inhalte sind Oberfläche, wechseln mit der Sprache und werden nie gespeichert */
+export function nameOhne(): string {
+  return tr('baum.option.ohne');
+}
+export function frageOhne(): string {
+  return tr('baum.frage.ohne');
+}
 
 export function optionName(edge: DecisionEdge): string {
   const name = (edge.data?.label ?? '').trim();
-  return name === '' ? NAME_OHNE : name;
+  return name === '' ? nameOhne() : name;
 }
 
 export function frageText(node: DecisionNode): string {
   const text = (node.data.question ?? '').trim();
-  return text === '' ? FRAGE_OHNE : text;
+  return text === '' ? frageOhne() : text;
 }
 
 /** AW-11: Fragen mit mindestens einer Option in Baum-Reihenfolge (Wurzel zuerst, Tiefe zuerst,
@@ -160,9 +170,10 @@ export function wirksameFrageId(
   return wurzelId(nodes, edges);
 }
 
+/** „A, B und C“ bzw. „A, B, and C“ (Komma vor „and“, US-Stil) */
 function namenListe(namen: string[]): string {
   if (namen.length <= 1) return namen.join('');
-  return `${namen.slice(0, -1).join(', ')} und ${namen[namen.length - 1]}`;
+  return tr('aw.liste.und', { list: namen.slice(0, -1).join(', '), last: namen[namen.length - 1] });
 }
 
 /** AW-14 bis AW-29: komplette Auswertung einer Frage. */
@@ -230,13 +241,10 @@ export function auswerten(frageId: string | null, edges: DecisionEdge[]): Auswer
     const vorne = optionen[0];
     const zweite = optionen[1];
     const abstand = vorne.wertung - zweite.wertung;
-    const punkte = abstand === 1 ? 'einen Punkt' : `${abstand} Punkte`;
+    const punkte = abstand === 1 ? tr('aw.punkte.eins') : tr('aw.punkte.mehr', { count: abstand });
     satz = {
-      kopf: `${vorne.name} liegt vorne, ${punkte} vor ${zweite.name}.`,
-      zusatz:
-        abstand <= 2
-          ? 'Knapp. Ein starkes Argument mehr kann das Ergebnis drehen.'
-          : 'Deutlich. Ein einzelnes Argument dreht das Ergebnis nicht.',
+      kopf: tr('aw.satz.vorne', { first: vorne.name, points: punkte, second: zweite.name }),
+      zusatz: abstand <= 2 ? tr('aw.zusatz.knapp') : tr('aw.zusatz.deutlich'),
     };
   } else if (gleichstand) {
     // AW-28
@@ -245,9 +253,9 @@ export function auswerten(frageId: string | null, edges: DecisionEdge[]): Auswer
     satz = {
       kopf:
         spitze.length === 2
-          ? `Gleichstand: ${spitze[0].name} und ${spitze[1].name} haben beide ${wert}.`
-          : `Gleichstand: ${namenListe(spitze.map((o) => o.name))} haben alle ${wert}.`,
-      zusatz: 'Ein Argument mehr entscheidet.',
+          ? tr('aw.satz.gleich.zwei', { first: spitze[0].name, second: spitze[1].name, score: wert })
+          : tr('aw.satz.gleich.mehr', { names: namenListe(spitze.map((o) => o.name)), score: wert }),
+      zusatz: tr('aw.zusatz.gleich'),
     };
   } else {
     // AW-29

@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import type { DecisionEdge, DecisionNode } from '@/types';
 import {
   MAX_SCHRITTE,
-  buche,
-  bucheText,
+  buche as bucheSchritt,
+  bucheText as bucheTextSchritt,
   gleicherStand,
   leererVerlauf,
   neueAnsicht,
@@ -12,7 +12,15 @@ import {
   schnappschuss,
   wiederhole,
   type Schnappschuss,
+  type SchrittName,
+  type Verlauf,
 } from './verlauf';
+
+/** Die Namen der Schritte sind hier nur Etiketten zum Unterscheiden; im Betrieb sind es Schlüssel des Wörterbuchs (SP-41). */
+const buche = (v: Verlauf, name: string, davor: Schnappschuss, danach: Schnappschuss, epoche?: number) =>
+  bucheSchritt(v, name as SchrittName, davor, danach, epoche);
+const bucheText = (v: Verlauf, schluessel: string, name: string, davor: Schnappschuss, danach: Schnappschuss) =>
+  bucheTextSchritt(v, schluessel, name as SchrittName, davor, danach);
 
 /** Ein Stand, an dem man die Schritte unterscheiden kann: der Titel trägt die Nummer. */
 const stand = (n: number): Schnappschuss => ({ title: `Stand ${n}`, nodes: [], edges: [] });
