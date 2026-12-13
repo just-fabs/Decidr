@@ -66,7 +66,7 @@ describe('Wörterbücher de und en', () => {
     expect(ungenutzt).toEqual([]);
   });
 
-  it('Zahl der Schlüssel: 163 (Abschnitte A bis H der Texttabelle; Rundgang, Hilfe, Beispielbaum folgen in Teil 2)', () => {
-    expect(schluessel).toHaveLength(163);
+  it('Zahl der Schlüssel: 245 (Abschnitte A bis L der Texttabelle: 163 Oberfläche, 82 Rundgang, Hilfe und Beispielbaum)', () => {
+    expect(schluessel).toHaveLength(245);
   });
 });

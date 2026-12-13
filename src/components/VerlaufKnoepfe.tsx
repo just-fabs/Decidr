@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Redo2, Undo2 } from 'lucide-react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { fokussiere } from '@/utils/fokus';
-import { istMac } from '@/utils/tasten';
+import { istMac, kuerzelRueckgaengig } from '@/utils/tasten';
 import { useT, type TFunktion } from '@/i18n';
 import type { SchrittName } from '@/utils/verlauf';
 
@@ -32,7 +32,7 @@ export default function VerlaufKnoepfe() {
         partner="wiederholen"
         gesperrt={zieht}
         schritt={zurueckName}
-        kuerzel={mac ? '⌘Z' : t('taste.rueckgaengig')}
+        kuerzel={kuerzelRueckgaengig(t)}
         icon={<Undo2 className="h-4 w-4" />}
         onClick={() => rueckgaengig()}
       />

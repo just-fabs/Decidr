@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import { useIstHandy } from '@/hooks/useIstHandy';
 import { SCHRITTE, SCHRITT_ANZAHL } from './schritte';
-import { TEXTE, fuelle } from './texte';
+import { useT } from '@/i18n';
+import { kuerzelRueckgaengig } from '@/utils/tasten';
 import { fokusAufHilfe, useFokusFalle } from './fokus';
 import { KARTE_BREITE, imFenster, karteLage, karteOben, markierung, sichtVerschiebung, type Rechteck } from './lage';
 import { useRundgang } from './useRundgang';
@@ -50,6 +51,7 @@ export default function Rundgang() {
 }
 
 function RundgangAktiv() {
+  const t = useT();
   const schritt = useRundgang((s) => s.schritt);
   const modus = useRundgang((s) => s.modus);
   const weiter = useRundgang((s) => s.weiter);
@@ -195,16 +197,16 @@ function RundgangAktiv() {
       >
         <div aria-live="polite">
           <p className="text-xs text-[#b4b4b4]">
-            <span aria-hidden="true">{fuelle(TEXTE['tour.fortschritt'], { n: schritt + 1, gesamt: SCHRITT_ANZAHL })}</span>
+            <span aria-hidden="true">{t('tour.fortschritt', { n: schritt + 1, gesamt: SCHRITT_ANZAHL })}</span>
             <span className="sr-only">
-              {fuelle(TEXTE['tour.fortschritt.vorgelesen'], { n: schritt + 1, gesamt: SCHRITT_ANZAHL })}
+              {t('tour.fortschritt.vorgelesen', { n: schritt + 1, gesamt: SCHRITT_ANZAHL })}
             </span>
           </p>
           <h2 id={titelId} className="mt-1 text-base font-bold">
-            {TEXTE[def.titel]}
+            {t(def.titel)}
           </h2>
           <p id={textId} className="mt-2 text-[15px] leading-normal md:text-sm md:leading-normal">
-            {letzter && wiederholung ? TEXTE['tour.ende.text.wiederholung'] : TEXTE[def.text]}
+            {letzter && wiederholung ? t('tour.ende.text.wiederholung') : t(def.text, { shortcut: kuerzelRueckgaengig(t) })}
           </p>
         </div>
 
@@ -216,24 +218,24 @@ function RundgangAktiv() {
           {erster && (
             <>
               <button type="button" onClick={beende} className={`${textKnopf} ${knopfHoehe} ${textHandy}`}>
-                {TEXTE['tour.ueberspringen']}
+                {t('tour.ueberspringen')}
               </button>
               <button ref={hauptKnopf} type="button" onClick={weiter} className={`${haupt} ${knopfHoehe}`}>
-                {TEXTE['tour.starten']}
+                {t('tour.starten')}
               </button>
             </>
           )}
           {!erster && !letzter && (
             <>
               <button type="button" onClick={beende} className={`${textKnopf} ${knopfHoehe} ${textHandy}`}>
-                {TEXTE['tour.beenden']}
+                {t('tour.beenden')}
               </button>
               <span className="flex gap-2">
                 <button type="button" onClick={zurueck} className={`${neben} ${knopfHoehe}`}>
-                  {TEXTE['tour.zurueck']}
+                  {t('tour.zurueck')}
                 </button>
                 <button ref={hauptKnopf} type="button" onClick={weiter} className={`${haupt} ${knopfHoehe}`}>
-                  {TEXTE['tour.weiter']}
+                  {t('tour.weiter')}
                 </button>
               </span>
             </>
@@ -241,23 +243,23 @@ function RundgangAktiv() {
           {letzter && wiederholung && (
             <span className="ml-auto flex gap-2">
               <button type="button" onClick={zurueck} className={`${neben} ${knopfHoehe}`}>
-                {TEXTE['tour.zurueck']}
+                {t('tour.zurueck')}
               </button>
               <button ref={hauptKnopf} type="button" onClick={beende} className={`${haupt} ${knopfHoehe}`}>
-                {TEXTE['tour.fertig']}
+                {t('tour.fertig')}
               </button>
             </span>
           )}
           {letzter && !wiederholung && (
             <>
               <button type="button" onClick={zurueck} className={`${neben} ${knopfHoehe}`}>
-                {TEXTE['tour.zurueck']}
+                {t('tour.zurueck')}
               </button>
               <button type="button" onClick={beende} className={`${neben} ${knopfHoehe}`}>
-                {TEXTE['tour.behalten']}
+                {t('tour.behalten')}
               </button>
               <button ref={hauptKnopf} type="button" onClick={eigene} className={`${haupt} ${knopfHoehe}`}>
-                {TEXTE['tour.eigene']}
+                {t('tour.eigene')}
               </button>
             </>
           )}

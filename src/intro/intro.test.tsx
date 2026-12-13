@@ -8,7 +8,7 @@ import { auswerten, berechneWertung } from '@/utils/auswertung';
 import { BEISPIEL_DE, BSP, beispielZumLaden } from './beispiel';
 import { INTRO_SCHLUESSEL, introGesehen, merkeIntroGesehen } from './merker';
 import { SCHRITTE, SCHRITT_ANZAHL } from './schritte';
-import { TEXTE } from './texte';
+import { de as TEXTE } from '@/i18n/de';
 import { tr } from '@/i18n';
 import { useRundgang } from './useRundgang';
 

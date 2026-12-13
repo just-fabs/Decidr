@@ -10,7 +10,6 @@ import { join, relative } from 'node:path';
 
 /** Benannte Ausnahmen mit Grund. */
 const AUSNAHMEN: Record<string, string> = {
-  'src/intro/texte.ts': 'Teil 2 (E12): Rundgang, Hilfe und Beispielbaum sind noch deutsch; sie wechseln in die Wörterbücher, sobald Teil 2 gebaut ist.',
   'src/utils/baum.ts': 'M der Texttabelle: „Neue Frage“ und „Was ist die grundlegende Frage?“ erkennen nur alte Dateien und bleiben deutsch.',
 };
 
