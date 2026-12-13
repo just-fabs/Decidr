@@ -51,7 +51,7 @@ beforeEach(() => {
   localStorage.clear();
   matchMediaMit(false);
   useRundgang.setState({
-    aktiv: false, schritt: 0, modus: null, autosaveAus: false, hilfeOffen: false, kopie: null, vorher: null,
+    aktiv: false, schritt: 0, modus: null, autosaveAus: false, hilfeOffen: false, kopie: null, verlaufKopie: null, vorher: null,
   });
   s().newTree();
   s().schliesseAuswertung();

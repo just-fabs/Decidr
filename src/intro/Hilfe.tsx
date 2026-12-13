@@ -5,7 +5,7 @@ import { fokusAufHilfe, useFokusFalle } from './fokus';
 import { TEXTE, type TextSchluessel } from './texte';
 import { useRundgang } from './useRundgang';
 
-/** Reihenfolge der Abschnitte (IN-42); „Rückgängig“ kommt mit Schritt 3 (IN-47). */
+/** Reihenfolge der Abschnitte (IN-42), „Rückgängig“ steht zwischen „Neu“ und „Tastatur“ (IN-47). */
 const ABSCHNITTE: { titel: TextSchluessel; text: TextSchluessel; handy?: TextSchluessel }[] = [
   { titel: 'hilfe.frage.titel', text: 'hilfe.frage.text' },
   { titel: 'hilfe.option.titel', text: 'hilfe.option.text' },
@@ -16,6 +16,7 @@ const ABSCHNITTE: { titel: TextSchluessel; text: TextSchluessel; handy?: TextSch
   { titel: 'hilfe.darstellung.titel', text: 'hilfe.darstellung.text' },
   { titel: 'hilfe.speichern.titel', text: 'hilfe.speichern.text' },
   { titel: 'hilfe.neu.titel', text: 'hilfe.neu.text' },
+  { titel: 'hilfe.rueckgaengig.titel', text: 'hilfe.rueckgaengig.text' },
   { titel: 'hilfe.tastatur.titel', text: 'hilfe.tastatur.text' },
 ];
 

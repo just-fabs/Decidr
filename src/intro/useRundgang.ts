@@ -3,6 +3,7 @@ import type { DecisionFileSchema, ViewMode } from '@/types';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { BSP, beispielZumLaden } from './beispiel';
 import { merkeIntroGesehen } from './merker';
+import { schliesse, type Verlauf } from '@/utils/verlauf';
 import { SCHRITT_ANZAHL } from './schritte';
 
 /**
@@ -21,6 +22,8 @@ interface RundgangStore {
   hilfeOffen: boolean;
   /** Kopie des eigenen Baums während der Wiederholung (nur im Speicher, IN-43) */
   kopie: DecisionFileSchema | null;
+  /** Verlauf des eigenen Baums während der Wiederholung (nur im Speicher, IN-44); danach wieder eingesetzt */
+  verlaufKopie: Verlauf | null;
   /** Darstellung und Auswertung von vor dem Rundgang (IN-13) */
   vorher: { viewMode: ViewMode; auswertungOffen: boolean } | null;
 
@@ -63,8 +66,12 @@ export function richteSchrittEin(n: number): void {
 function beginne(modus: Modus, extra: Partial<RundgangStore> = {}) {
   const st = baum();
   const vorher = { viewMode: st.viewMode, auswertungOffen: st.auswertungOffen };
+  // IN-2, IN-44: Der Beispielbaum ist kein Schritt und hat keinen Verlauf. Der Verlauf ist während des Rundgangs leer,
+  // damit weder „Rückgängig“ noch „Wiederholen“ etwas auf das Beispiel anwenden kann (Strg+Z, Knöpfe, Meldung).
+  st.leereVerlauf();
   st.loadTree(beispielZumLaden());
   st.setViewMode('normal');
+  st.leereVerlauf(); // setViewMode zählt die Darstellung hoch; der Rundgang beginnt mit leerem Verlauf
   richteSchrittEin(0);
   useRundgang.setState({
     aktiv: true,
@@ -95,6 +102,7 @@ export const useRundgang = create<RundgangStore>((set, get) => ({
   autosaveAus: false,
   hilfeOffen: false,
   kopie: null,
+  verlaufKopie: null,
   vorher: null,
 
   starteErstlauf: () => beginne('erstlauf'),
@@ -104,7 +112,8 @@ export const useRundgang = create<RundgangStore>((set, get) => ({
     if (get().aktiv || get().kopie) return;
     const kopie = structuredClone(baum().toFileSchema());
     // Autosave zuerst aussetzen, dann das Beispiel laden: der Autosave behält den eigenen Baum
-    set({ autosaveAus: true, kopie });
+    // IN-44: Der Verlauf des eigenen Baums wird mitgemerkt (offenes Textfeld vorher abgeschlossen) und am Ende wieder eingesetzt
+    set({ autosaveAus: true, kopie, verlaufKopie: schliesse(baum().verlauf) });
     beginne('wiederholung');
   },
 
@@ -123,12 +132,17 @@ export const useRundgang = create<RundgangStore>((set, get) => ({
   },
 
   beende: () => {
-    const { aktiv, modus, kopie, vorher } = get();
+    const { aktiv, modus, kopie, verlaufKopie, vorher } = get();
     if (!aktiv) return;
     // IN-43: eigener Baum zurück, bevor das Sichern wieder läuft (alles in einem Zug)
-    if (modus === 'wiederholung' && kopie) baum().loadTree(kopie);
+    const eigener = modus === 'wiederholung' && kopie;
+    if (eigener) baum().loadTree(kopie);
     stelleDarstellungWieder(vorher);
-    set({ aktiv: false, schritt: 0, modus: null, autosaveAus: false, kopie: null, vorher: null });
+    // IN-44: Der Verlauf des eigenen Baums ist derselbe wie vorher (erhalten, nicht leer); Rückgängig legt nie das Beispiel
+    // über den eigenen Baum. Kein Schritt, keine Meldung. Im Erstlauf bleibt der Verlauf leer.
+    if (eigener && verlaufKopie) useDecisionStore.setState({ verlauf: verlaufKopie, meldung: null, zieht: false });
+    else baum().leereVerlauf();
+    set({ aktiv: false, schritt: 0, modus: null, autosaveAus: false, kopie: null, verlaufKopie: null, vorher: null });
     merkeIntroGesehen();
   },
 
@@ -137,7 +151,8 @@ export const useRundgang = create<RundgangStore>((set, get) => ({
     if (!aktiv) return;
     stelleDarstellungWieder(vorher);
     baum().newTree();
-    set({ aktiv: false, schritt: 0, modus: null, autosaveAus: false, kopie: null, vorher: null });
+    baum().leereVerlauf();
+    set({ aktiv: false, schritt: 0, modus: null, autosaveAus: false, kopie: null, verlaufKopie: null, vorher: null });
     merkeIntroGesehen();
   },
 

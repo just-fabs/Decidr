@@ -3,14 +3,16 @@ import { Save, FolderOpen, FilePlus, GitBranch, Scale } from 'lucide-react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { saveToFile, loadFromFile } from '@/utils/fileIO';
 import DetailSlider from './DetailSlider';
+import VerlaufKnoepfe from './VerlaufKnoepfe';
 import { KNOPF_ID, TITEL_ID } from './Auswertung';
 import HilfeKnopf from '@/intro/HilfeKnopf';
 
 export default function Toolbar() {
   const title = useDecisionStore((s) => s.title);
   const setTitle = useDecisionStore((s) => s.setTitle);
-  const newTree = useDecisionStore((s) => s.newTree);
-  const loadTree = useDecisionStore((s) => s.loadTree);
+  const schliesseTextschritt = useDecisionStore((s) => s.schliesseTextschritt);
+  const neuBeginnen = useDecisionStore((s) => s.neuBeginnen);
+  const ladeDatei = useDecisionStore((s) => s.ladeDatei);
   const toFileSchema = useDecisionStore((s) => s.toFileSchema);
   const auswertungOffen = useDecisionStore((s) => s.auswertungOffen);
   const oeffneAuswertung = useDecisionStore((s) => s.oeffneAuswertung);
@@ -21,18 +23,16 @@ export default function Toolbar() {
     await saveToFile(data);
   }, [toFileSchema]);
 
+  // LB-47: „Laden“ ist ein Schritt und lässt sich zurücknehmen; keine Rückfrage, keine Meldung
   const handleLoad = useCallback(async () => {
     const data = await loadFromFile();
     if (data) {
-      loadTree(data);
+      ladeDatei(data);
     }
-  }, [loadTree]);
+  }, [ladeDatei]);
 
-  const handleNew = useCallback(() => {
-    if (window.confirm('Aktuellen Baum verwerfen und neu beginnen?')) {
-      newTree();
-    }
-  }, [newTree]);
+  // LB-46 (F2 = A): „Neu“ fragt nicht mehr, sondern beginnt sofort neu; unten steht „Neuer Baum begonnen.“ mit „Rückgängig“
+  const handleNew = neuBeginnen;
 
   // AW-2, AW-51: Knopf schaltet; nach dem Öffnen liegt der Fokus auf der Überschrift
   const handleAuswertung = useCallback(() => {
@@ -62,11 +62,12 @@ export default function Toolbar() {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            onBlur={schliesseTextschritt}
             className="
               bg-transparent border-none outline-none
               text-sm font-medium text-neutral-200
               placeholder-neutral-500
-              min-w-0 flex-1 h-11 md:h-auto md:flex-none md:w-64 lg:w-80
+              min-w-0 flex-1 h-11 md:h-auto md:flex-none md:w-64 min-[1536px]:w-80
               focus:ring-1 focus:ring-neutral-400/50 rounded px-1.5 py-0.5
               transition-all
             "
@@ -74,6 +75,9 @@ export default function Toolbar() {
             aria-label="Titel der Entscheidung"
           />
         </div>
+
+        {/* LB-43, LB-54: Rückgängig und Wiederholen nach dem Titelfeld */}
+        <VerlaufKnoepfe />
 
         {/* Intro IN-37, IN-39: Hilfe ist am Rechner der letzte Eintrag der Kopfleiste (order-last), am Handy rechts in Zeile 1 */}
         <div className="hidden h-5 w-px bg-neutral-700 md:order-last md:block" />

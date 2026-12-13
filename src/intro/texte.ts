@@ -82,9 +82,12 @@ export const TEXTE = {
     'Decidr merkt sich deinen Baum automatisch in diesem Browser. „Speichern“ legt eine Datei an, die du sichern oder weitergeben kannst, „Laden“ öffnet sie wieder. Wichtige Entscheidungen speicherst du am besten zusätzlich als Datei.',
   'hilfe.neu.titel': 'Neu anfangen',
   'hilfe.neu.text': '„Neu“ beginnt einen leeren Baum mit der Frage „Worum geht es?“.',
+  // IN-47: Abschnitt „Rückgängig“ steht zwischen „Neu“ und „Tastatur“
+  'hilfe.rueckgaengig.titel': 'Rückgängig',
+  'hilfe.rueckgaengig.text':
+    'Fehlgriff? „Rückgängig“ in der Kopfleiste oder Strg+Z nimmt die letzte Änderung zurück.',
   'hilfe.tastatur.titel': 'Tastatur',
   'hilfe.tastatur.text': 'Tab springt von Element zu Element, Enter öffnet es, Esc schließt die Leiste.',
-  // Abschnitt „Rückgängig“ (hilfe.rueckgaengig.*) kommt mit „Leichter bauen“ Schritt 3 (IN-47)
 
   // Beispielbaum
   'beispiel.titel': 'Beispiel: Sommerurlaub',
