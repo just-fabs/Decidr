@@ -7,7 +7,7 @@ A visual tool for mapping out a decision as a tree of questions and options, wei
 ![Decidr on a desktop screen: the tree "Wo soll Decidr laufen?" with three options; the header bar shows undo, redo and help, and a new option is open in the side panel on the right](.github/readme/desktop.png)
 
 <p align="center">
-  <img src=".github/readme/mobile.png" alt="Decidr on a phone: the header bar with undo, redo and help; the sheet for the option &quot;Nur im Heimnetz&quot; is open from the bottom, showing the argument is open from the bottom"quot;Kostet nichtsis open from the bottom"quot; with its weight switch is open from the bottom"quot;leicht / mittel / starkis open from the bottom"quot;" width="320">
+  <img src=".github/readme/mobile.png" alt="Decidr on a phone: the header bar with undo, redo and help; the sheet for the option &quot;Nur im Heimnetz&quot; is open from the bottom, showing the argument &quot;Kostet nichts&quot; with its weight switch &quot;leicht / mittel / stark&quot;" width="320">
 </p>
 
 ## Features
