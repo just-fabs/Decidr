@@ -5,6 +5,7 @@ import type { ProConItem } from '@/types';
 import { istPlatzhalter } from '@/utils/baum';
 import { frageText } from '@/utils/auswertung';
 import { OHNE_ARGUMENTE, wertungZeile } from '@/utils/woerter';
+import { SCHRITT } from '@/utils/verlauf';
 import GewichtSchalter from './GewichtSchalter';
 
 let itemCounter = 0;
@@ -20,6 +21,7 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
   const selectNode = useDecisionStore((s) => s.selectNode);
   const fordereFokus = useDecisionStore((s) => s.fordereFokus);
   const clearSelection = useDecisionStore((s) => s.clearSelection);
+  const schliesseTextschritt = useDecisionStore((s) => s.schliesseTextschritt);
   const fokusErledigt = useDecisionStore((s) => s.fokusErledigt);
   const wartetAufFokus = useDecisionStore((s) => s.fokus?.id === edgeId && s.fokus.ziel === 'feld');
   const ziel = useDecisionStore((s) => {
@@ -50,17 +52,28 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
   const addItem = (art: 'pros' | 'cons') => {
     const item: ProConItem = { id: createItemId(), text: '', weight: 1 };
     setNeuesArgumentId(item.id);
-    updateEdge(edgeId, art === 'pros' ? { pros: [...pros, item] } : { cons: [...cons, item] });
+    updateEdge(
+      edgeId,
+      art === 'pros' ? { pros: [...pros, item] } : { cons: [...cons, item] },
+      { name: SCHRITT.argumentAngelegt },
+    );
   };
 
+  // LB-35: Ein Schritt je Textfeld (Text eines Arguments) bzw. ein Schritt je Klick (Gewicht)
   const updateItem = (art: 'pros' | 'cons', itemId: string, updates: Partial<ProConItem>) => {
     const liste = art === 'pros' ? pros : cons;
-    updateEdge(edgeId, { [art]: liste.map((item) => (item.id === itemId ? { ...item, ...updates } : item)) });
+    updateEdge(
+      edgeId,
+      { [art]: liste.map((item) => (item.id === itemId ? { ...item, ...updates } : item)) },
+      'text' in updates
+        ? { name: SCHRITT.argumentGeaendert, feld: `${art}:${itemId}` }
+        : { name: SCHRITT.gewichtGeaendert },
+    );
   };
 
   const removeItem = (art: 'pros' | 'cons', itemId: string) => {
     const liste = art === 'pros' ? pros : cons;
-    updateEdge(edgeId, { [art]: liste.filter((item) => item.id !== itemId) });
+    updateEdge(edgeId, { [art]: liste.filter((item) => item.id !== itemId) }, { name: SCHRITT.argumentEntfernt });
   };
 
   const zeile = wertungZeile(edge);
@@ -76,6 +89,7 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
           type="text"
           value={label}
           onChange={(e) => updateEdge(edgeId, { label: e.target.value })}
+          onBlur={schliesseTextschritt}
           // LB-7: Enter schließt die Leiste und setzt den Fokus auf „+ Option hinzufügen“ derselben Frage
           onKeyDown={(e) => {
             if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
@@ -94,6 +108,7 @@ export default function EdgeEditor({ edgeId }: { edgeId: string }) {
           id={begruendungId}
           value={reasoning}
           onChange={(e) => updateEdge(edgeId, { reasoning: e.target.value })}
+          onBlur={schliesseTextschritt}
           className="field-textarea"
           rows={3}
           placeholder="Kurz in eigenen Worten"
@@ -224,6 +239,7 @@ function ArgumentRow({
   const entfernen = item.text.trim() === ''
     ? 'Argument ohne Text entfernen'
     : `Argument „${item.text.trim()}“ entfernen`;
+  const schliesseTextschritt = useDecisionStore((s) => s.schliesseTextschritt);
 
   return (
     <div className="flex flex-wrap items-start gap-2">
@@ -231,6 +247,7 @@ function ArgumentRow({
         type="text"
         value={item.text}
         onChange={(e) => onUpdate({ text: e.target.value })}
+        onBlur={schliesseTextschritt}
         className="field-input min-w-0 flex-1 basis-32"
         placeholder={platzhalter}
         aria-label={platzhalter}

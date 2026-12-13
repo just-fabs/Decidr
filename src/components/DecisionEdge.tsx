@@ -51,6 +51,8 @@ function DecisionEdgeComponent({
   const viewMode = useDecisionStore((s) => s.viewMode);
   const selectEdge = useDecisionStore((s) => s.selectEdge);
   const updateEdge = useDecisionStore((s) => s.updateEdge);
+  const beginneZiehen = useDecisionStore((s) => s.beginneZiehen);
+  const beendeZiehen = useDecisionStore((s) => s.beendeZiehen);
   const nodes = useDecisionStore((s) => s.nodes);
   const { getViewport } = useReactFlow();
   // AW-35/36: nur der Weg zur vorderen Option der ausgewerteten Frage, nur bei offener Auswertung
@@ -146,6 +148,8 @@ function DecisionEdgeComponent({
         const dy = moveE.clientY - startY;
         if (!isDraggingRef.current && Math.abs(dx) + Math.abs(dy) > 4) {
           isDraggingRef.current = true;
+          // LB-35: Ein Ziehen der Beschriftung ist ein Schritt; hier beginnt es, beim Loslassen endet es
+          beginneZiehen();
         }
         if (isDraggingRef.current) {
           const { zoom } = getViewport();
@@ -161,13 +165,15 @@ function DecisionEdgeComponent({
         document.removeEventListener('mouseup', handleMouseUp);
         if (!isDraggingRef.current) {
           selectEdge(id);
+        } else {
+          beendeZiehen();
         }
       };
 
       document.addEventListener('mousemove', handleMouseMove);
       document.addEventListener('mouseup', handleMouseUp);
     },
-    [id, offsetX, offsetY, getViewport, updateEdge, selectEdge]
+    [id, offsetX, offsetY, getViewport, updateEdge, selectEdge, beginneZiehen, beendeZiehen]
   );
 
   // Click on the edge path itself

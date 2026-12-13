@@ -14,7 +14,8 @@ import {
   frageAriaLabel,
   gewichtName,
   kuerze,
-  loeschFrage,
+  meldungFrage,
+  meldungOption,
   optionAriaLabel,
   wertungZeile,
 } from './woerter';
@@ -92,22 +93,38 @@ describe('folgefragenIds', () => {
   });
 });
 
-describe('Löschtext des Browser-Dialogs (Zuschnitt Schritt 1)', () => {
-  it('mit Folgefragen: „… und alles dahinter löschen?“', () => {
-    expect(loeschFrage(nodes[1], edges)).toBe('Frage „Welche Adresse?“ und alles dahinter löschen?');
+describe('Meldung nach dem Löschen (LB-27)', () => {
+  it('Frage mit Folgefragen: „… und 1 Folgefrage gelöscht.“', () => {
+    expect(meldungFrage(nodes[1], nodes, edges)).toBe('Frage „Welche Adresse?“ und 1 Folgefrage gelöscht.');
   });
-  it('ohne Folgefragen: „… löschen?“', () => {
-    expect(loeschFrage(nodes[3], edges)).toBe('Frage „Noch tiefer?“ löschen?');
+  it('Frage ohne Folgefragen: „… gelöscht.“', () => {
+    expect(meldungFrage(nodes[3], nodes, edges)).toBe('Frage „Noch tiefer?“ gelöscht.');
   });
-  it('ohne Text: „Frage ohne Text“, ohne Anführungszeichen', () => {
-    expect(loeschFrage(nodes[2], edges)).toBe('Frage ohne Text löschen?');
+  it('Frage ohne Text: „Frage ohne Text“, ohne Anführungszeichen', () => {
+    expect(meldungFrage(nodes[2], nodes, edges)).toBe('Frage ohne Text gelöscht.');
   });
-  it('kürzt lange Texte', () => {
+  it('zählt Folgefragen im Plural und lässt Platzhalter weg', () => {
+    const tief = [...nodes, node('d', 'Noch eine?'), node('p')];
+    const mehr = [...edges, edge('e4', 'c', 'd', 'x'), edge('e5', 'c', 'p', 'y')];
+    // hinter „Welche Adresse?“: c, d (echt) und p (Platzhalter)
+    expect(meldungFrage(tief[1], tief, mehr)).toBe('Frage „Welche Adresse?“ und 2 Folgefragen gelöscht.');
+  });
+  it('kürzt lange Texte auf 40 Zeichen', () => {
     const lang = node('z', 'x'.repeat(50));
-    expect(loeschFrage(lang, [])).toBe(`Frage „${'x'.repeat(40)}…“ löschen?`);
+    expect(meldungFrage(lang, [lang], [])).toBe(`Frage „${'x'.repeat(40)}…“ gelöscht.`);
   });
-  it('enthält keines der abgelösten Wörter', () => {
-    for (const n of nodes) expect(loeschFrage(n, edges)).not.toMatch(/Knoten|Kind|Kante/);
+  it('Option, dahinter nur ein Platzhalter: „Option ohne Namen gelöscht.“ bzw. mit Namen in Anführungszeichen', () => {
+    expect(meldungOption(edges[1], nodes, edges)).toBe('Option ohne Namen gelöscht.');
+    const benannt = edge('e9', 'r', 'b', 'Netlify');
+    expect(meldungOption(benannt, nodes, [...edges, benannt])).toBe('Option „Netlify“ gelöscht.');
+  });
+  it('Option mit Folgefragen: die Zielfrage zählt mit', () => {
+    expect(meldungOption(edges[0], nodes, edges)).toBe('Option „Tailnet“ und 2 Folgefragen gelöscht.');
+    expect(meldungOption(edges[2], nodes, edges)).toBe('Option „Caddy“ und 1 Folgefrage gelöscht.');
+  });
+  it('enthält keines der abgelösten Wörter und keine Frage mehr', () => {
+    for (const n of nodes) expect(meldungFrage(n, nodes, edges)).not.toMatch(/Knoten|Kind|Kante|\?$/);
+    for (const e of edges) expect(meldungOption(e, nodes, edges)).not.toMatch(/Knoten|Kind|Kante|löschen\?/);
   });
 });
 

@@ -57,6 +57,9 @@ export default function Canvas() {
   const selectedNodeId = useDecisionStore((s) => s.selectedNodeId);
   const selectedEdgeId = useDecisionStore((s) => s.selectedEdgeId);
   const zeigeOption = useDecisionStore((s) => s.zeigeOption);
+  const neuAnordnen = useDecisionStore((s) => s.neuAnordnen);
+  const beginneZiehen = useDecisionStore((s) => s.beginneZiehen);
+  const beendeZiehen = useDecisionStore((s) => s.beendeZiehen);
   const handy = useIstHandy();
   // Bei kleinem Zoom ist „+ Option hinzufügen“ in der Karte am Handy nicht tippbar (siehe index.css, LB-55a)
   const zoomKlein = useStore((st) => st.transform[2] < ZOOM_TIPPBAR);
@@ -77,7 +80,7 @@ export default function Canvas() {
     .filter((n) => istPlatzhalter(n, nodes, edges))
     .map((n) => n.id)
     .join(',');
-  const prevStructureRef = useRef({ nodeIds: '', edgeIds: '', platzhalterIds: '', viewMode });
+  const prevStructureRef = useRef({ nodeIds: '', edgeIds: '', platzhalterIds: '', viewMode, neuAnordnen });
   const isLayoutingRef = useRef(false);
   // L4: ganz zeigen nur beim ersten Zeichnen, beim Laden, bei „Neu“ und beim Verlassen des Erststarts
   const einpassenOffen = useRef(true);
@@ -203,10 +206,12 @@ export default function Canvas() {
       nodeIds !== prev.nodeIds ||
       edgeIds !== prev.edgeIds ||
       platzhalterIds !== prev.platzhalterIds ||
-      viewMode !== prev.viewMode;
+      viewMode !== prev.viewMode ||
+      // Rückgängig/Wiederholen hat einen Stand aus einer anderen Darstellung gezeigt: neu anordnen (kein Schritt, LB-36)
+      neuAnordnen !== prev.neuAnordnen;
 
     if (structureChanged && !isLayoutingRef.current) {
-      prevStructureRef.current = { nodeIds, edgeIds, platzhalterIds, viewMode };
+      prevStructureRef.current = { nodeIds, edgeIds, platzhalterIds, viewMode, neuAnordnen };
       isLayoutingRef.current = true;
 
       const { nodes: layoutedNodes } = getLayoutedElements(nodes, edges, viewMode);
@@ -219,7 +224,7 @@ export default function Canvas() {
     } else if (einpassenOffen.current && !isLayoutingRef.current) {
       requestAnimationFrame(richteAus);
     }
-  }, [nodeIds, edgeIds, platzhalterIds, viewMode, getLayoutedElements, nodes, edges, setNodes, richteAus, einpassen]);
+  }, [nodeIds, edgeIds, platzhalterIds, viewMode, neuAnordnen, getLayoutedElements, nodes, edges, setNodes, richteAus, einpassen]);
 
   // Auswahl geändert, ohne dass sich die Gestalt des Baums ändert: Ansicht (LB-58) nachführen
   useEffect(() => {
@@ -306,13 +311,16 @@ export default function Canvas() {
         ariaLabelConfig={ARIA_LABELS}
         // Verbinden per Ziehen ist nirgends angeschlossen (kein onConnect); die Anschlusspunkte sind nur Anker
         nodesConnectable={false}
-        // L5: Entf und Rücktaste löschen vorerst nichts. React Flow löschte die Option und ließ ihre Folgefrage
-        // ohne Verbindung im Baum zurück (am deleteNode vorbei); Löschen per Taste kommt in Schritt 3 (LB-32).
+        // L5: Die Taste „Entf“/Rücktaste behandelt die App selbst (LB-32, `useTastenkuerzel`), auf demselben Weg wie die
+        // Löschknöpfe und nie in einem Textfeld. Das eigene Löschen von React Flow bliebe an `deleteNode` vorbei.
         deleteKeyCode={null}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onNodeClick={onNodeClick}
         onEdgeClick={onEdgeClick}
+        // LB-35: Ein Ziehen einer Frage mit der Maus ist ein Schritt beim Loslassen; die Zwischenstände sind keine
+        onNodeDragStart={beginneZiehen}
+        onNodeDragStop={beendeZiehen}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         defaultEdgeOptions={{ type: 'decision' }}

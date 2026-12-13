@@ -277,20 +277,18 @@ describe('Leiste „Frage“ (LB-50, LB-69, LB-70, Löschen in Rot mit Browser-D
     expect(farbe(wurzel)).toBeUndefined();
   });
 
-  it('Löschen: „Frage löschen“ in Rot, Browser-Dialog mit Text aus der Spec', () => {
+  it('Löschen: „Frage löschen“ grau (kein Rot), sofort, ohne Browser-Dialog (LB-25, LB-26)', () => {
     const { a } = baum();
     s().addNode(a);
     s().selectNode(a);
     render(<SidePanel />);
     const knopf = knoepfe().find((b) => b.textContent === 'Frage löschen')!;
-    expect(knopf.className).toContain('text-rose-300');
-    expect(knopf.className).toContain('border-rose-400/60');
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    expect(knopf.className).not.toMatch(/rose|red/);
+    expect(knopf.className).toContain('border-lb-rahmen');
+    expect(knopf.className).toContain('text-aw-text');
+    const confirm = vi.spyOn(window, 'confirm');
     klick(knopf);
-    expect(confirm).toHaveBeenCalledWith('Frage „Welche Adresse?“ und alles dahinter löschen?');
-    expect(s().nodes).toHaveLength(3);
-    confirm.mockReturnValue(true);
-    klick(knopf);
+    expect(confirm).not.toHaveBeenCalled();
     // LB-23: Die Frage bleibt als Platzhalter, ihre Optionen und alles dahinter sind weg
     expect(s().nodes).toHaveLength(2);
     expect(s().edges).toHaveLength(1);

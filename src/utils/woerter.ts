@@ -36,23 +36,30 @@ export function kuerze(text: string, max = 40): string {
   return t.length <= max ? t : `${t.slice(0, max).trimEnd()}…`;
 }
 
-/** Löschfrage des Browser-Dialogs für „Frage löschen“ (Zuschnitt Schritt 2): Rot bleibt, der Dialog bleibt. */
-export function loeschFrage(node: DecisionNode, edges: DecisionEdge[]): string {
-  const text = (node.data.question ?? '').trim();
-  const name = text === '' ? 'Frage ohne Text' : `Frage „${kuerze(text)}“`;
-  return folgefragenIds(node.id, edges).length > 0
-    ? `${name} und alles dahinter löschen?`
-    : `${name} löschen?`;
+/** Anzahl der echten Fragen unter den Zielen (Platzhalter zählen nicht, LB-27). */
+function echteFragen(ids: string[], nodes: DecisionNode[], edges: DecisionEdge[]): number {
+  return ids
+    .map((id) => nodes.find((n) => n.id === id))
+    .filter((n): n is DecisionNode => !!n && !istPlatzhalter(n, nodes, edges)).length;
 }
 
-/** Löschfrage des Browser-Dialogs für „Option löschen“: nennt „alles dahinter“ nur, wenn es echte Fragen sind. */
-export function loeschOption(edge: DecisionEdge, nodes: DecisionNode[], edges: DecisionEdge[]): string {
+function mitFolgefragen(titel: string, n: number): string {
+  if (n === 0) return `${titel} gelöscht.`;
+  return `${titel} und ${n === 1 ? '1 Folgefrage' : `${n} Folgefragen`} gelöscht.`;
+}
+
+/** LB-27: Meldung nach „Frage löschen“. Muss vor dem Löschen aufgerufen werden. */
+export function meldungFrage(node: DecisionNode, nodes: DecisionNode[], edges: DecisionEdge[]): string {
+  const text = (node.data.question ?? '').trim();
+  const titel = text === '' ? 'Frage ohne Text' : `Frage „${kuerze(text)}“`;
+  return mitFolgefragen(titel, echteFragen(folgefragenIds(node.id, edges), nodes, edges));
+}
+
+/** LB-27: Meldung nach „Option löschen“ (die Zielfrage zählt mit, wenn sie kein Platzhalter ist). Vor dem Löschen aufrufen. */
+export function meldungOption(edge: DecisionEdge, nodes: DecisionNode[], edges: DecisionEdge[]): string {
   const name = (edge.data?.label ?? '').trim();
   const titel = name === '' ? 'Option ohne Namen' : `Option „${kuerze(name)}“`;
-  const dahinter = [edge.target, ...folgefragenIds(edge.target, edges)]
-    .map((id) => nodes.find((n) => n.id === id))
-    .filter((n): n is DecisionNode => !!n && !istPlatzhalter(n, nodes, edges));
-  return dahinter.length > 0 ? `${titel} und alles dahinter löschen?` : `${titel} löschen?`;
+  return mitFolgefragen(titel, echteFragen([edge.target, ...folgefragenIds(edge.target, edges)], nodes, edges));
 }
 
 /** LB-68: Zeile unter der Überschrift der Leiste; bei der Wurzel `null`. */

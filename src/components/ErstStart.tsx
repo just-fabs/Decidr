@@ -5,12 +5,13 @@ import { loadFromFile } from '@/utils/fileIO';
 /**
  * Erster Start (LB-62 bis LB-66): Besteht der Baum aus einer einzigen leeren Frage, zeigt die Baumfläche
  * statt des Baums das Feld „Worum geht es?“. Zoom-Knöpfe und Übersichtskarte gibt es hier nicht (LB-65).
+ * `untenFrei`: Platz unten für die Meldung nach „Neu“ am Handy, damit sie Feld und Knopf nicht verdeckt (S3-2).
  */
-export default function ErstStart() {
+export default function ErstStart({ untenFrei = 0 }: { untenFrei?: number }) {
   const feldId = useId();
   const fehlerId = useId();
   const legeFrageAn = useDecisionStore((s) => s.legeFrageAn);
-  const loadTree = useDecisionStore((s) => s.loadTree);
+  const ladeDatei = useDecisionStore((s) => s.ladeDatei);
   const feld = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [fehler, setFehler] = useState(false);
@@ -30,11 +31,14 @@ export default function ErstStart() {
 
   const laden = async () => {
     const data = await loadFromFile();
-    if (data) loadTree(data);
+    if (data) ladeDatei(data);
   };
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center overflow-y-auto px-4 py-6">
+    <div
+      className="absolute inset-0 flex items-center justify-center overflow-y-auto px-4 py-6"
+      style={untenFrei > 0 ? { paddingBottom: 24 + untenFrei } : undefined}
+    >
       <form
         className="w-full max-w-[520px] text-left"
         onSubmit={(e) => {
