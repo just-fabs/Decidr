@@ -8,7 +8,7 @@ import {
   wirksameFrageId,
   wurzelId,
   markierterWegId,
-  LEERTEXTE,
+  leertextText,
 } from '@/utils/auswertung';
 import type { DecisionEdge, DecisionNode, ProConItem } from '@/types';
 
@@ -232,7 +232,7 @@ describe('Leertexte (AW-29)', () => {
     const a = auswerten('a', edges);
     expect(a.leertext).toBe('keine-option');
     expect(a.optionen).toEqual([]);
-    expect(LEERTEXTE[a.leertext!]).toBe(
+    expect(leertextText(a.leertext!)).toBe(
       'Diese Frage hat noch keine Optionen. Leg mit „+ Option hinzufügen“ an der Frage eine an.',
     );
   });
@@ -240,14 +240,14 @@ describe('Leertexte (AW-29)', () => {
   it('Frage mit genau einer Option (auch wenn bewertet)', () => {
     const a = auswerten('r', [edge('x', 'r', 'a', 'A', [3])]);
     expect(a.leertext).toBe('eine-option');
-    expect(LEERTEXTE['eine-option']).toBe('Noch nichts zu vergleichen. Diese Frage hat erst eine Option.');
+    expect(leertextText('eine-option')).toBe('Noch nichts zu vergleichen. Diese Frage hat erst eine Option.');
     expect(a.optionen).toHaveLength(1);
   });
 
   it('zwei und mehr Optionen, weniger als zwei bewertet', () => {
     const a = auswerten('r', [edge('x', 'r', 'a', 'A', [3]), edge('y', 'r', 'b', 'B')]);
     expect(a.leertext).toBe('zu-wenig-bewertet');
-    expect(LEERTEXTE['zu-wenig-bewertet']).toBe(
+    expect(leertextText('zu-wenig-bewertet')).toBe(
       'Noch nichts zu vergleichen. Gib mindestens zwei Optionen dieser Frage ein Argument.',
     );
   });

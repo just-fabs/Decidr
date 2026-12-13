@@ -8,7 +8,8 @@ import { ThumbsUp, ThumbsDown } from 'lucide-react';
 import HinweisKnopf from './HinweisKnopf';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import type { DecisionEdgeData } from '@/types';
-import { NAME_OHNE, berechneWertung, markierterWegId, wirksameFrageId, zahlDe } from '@/utils/auswertung';
+import { berechneWertung, markierterWegId, nameOhne, wirksameFrageId, zahl } from '@/utils/auswertung';
+import { useT } from '@/i18n';
 import { istPlatzhalter } from '@/utils/baum';
 import { farbeVon, farbIndexVon } from '@/types';
 
@@ -31,9 +32,10 @@ function twoSegmentPath(
 
 /** AW-36: Marke „Vorne“ vor dem Namen (11 px, 700, Fläche #c2410c, Text weiß) */
 function VorneMarke() {
+  const t = useT();
   return (
     <span className="shrink-0 rounded-full bg-aw-vorne px-1.5 py-px text-[11px] font-bold leading-4 text-white">
-      Vorne
+      {t('aw.marke.vorne')}
     </span>
   );
 }
@@ -48,6 +50,7 @@ function DecisionEdgeComponent({
   data,
   selected,
 }: EdgeProps<DecisionEdgeType>) {
+  const t = useT();
   const viewMode = useDecisionStore((s) => s.viewMode);
   const selectEdge = useDecisionStore((s) => s.selectEdge);
   const updateEdge = useDecisionStore((s) => s.updateEdge);
@@ -91,7 +94,7 @@ function DecisionEdgeComponent({
 
   // LB-5: Eine Option ohne Namen trägt die Beschriftung „Option ohne Namen“
   const echterName = (data?.label ?? '').trim();
-  const label = echterName === '' ? NAME_OHNE : data?.label ?? '';
+  const label = echterName === '' ? nameOhne() : data?.label ?? '';
   const namenlos = echterName === '';
   const reasoning = data?.reasoning || '';
   const pros = data?.pros || [];
@@ -240,10 +243,10 @@ function DecisionEdgeComponent({
                     }`}
                   >
                     {totalScore > 0 ? '+' : ''}
-                    {zahlDe(totalScore)}
+                    {zahl(totalScore)}
                   </span>
                 )}
-                {reasoning.trim() && <HinweisKnopf name="Begründung anzeigen" text={reasoning} />}
+                {reasoning.trim() && <HinweisKnopf name={t('baum.begruendung.zeigen')} text={reasoning} />}
               </span>
             )}
 
@@ -254,7 +257,7 @@ function DecisionEdgeComponent({
                 <div className="flex items-center gap-1.5 font-medium">
                   {markiert && <VorneMarke />}
                   <span className={`truncate ${namenlos ? 'italic text-aw-grau' : ''}`}>{label}</span>
-                  {reasoning.trim() && <HinweisKnopf name="Begründung anzeigen" text={reasoning} />}
+                  {reasoning.trim() && <HinweisKnopf name={t('baum.begruendung.zeigen')} text={reasoning} />}
                 </div>
 
                 {/* Pro items */}
@@ -264,11 +267,11 @@ function DecisionEdgeComponent({
                       <div key={item.id} className="flex items-center gap-1.5 text-neutral-300">
                         <ThumbsUp className="w-3 h-3 shrink-0" />
                         <span className="text-neutral-300 flex-1 truncate">{item.text}</span>
-                        <span className="font-semibold shrink-0">+{zahlDe(item.weight)}</span>
+                        <span className="font-semibold shrink-0">+{zahl(item.weight)}</span>
                       </div>
                     ))}
                     <div className="text-right text-neutral-300 font-medium">
-                      dafür {zahlDe(proSum)}
+                      {t('baum.dafuer', { for: zahl(proSum) })}
                     </div>
                   </div>
                 )}
@@ -280,11 +283,11 @@ function DecisionEdgeComponent({
                       <div key={item.id} className="flex items-center gap-1.5 text-neutral-300">
                         <ThumbsDown className="w-3 h-3 shrink-0" />
                         <span className="text-neutral-300 flex-1 truncate">{item.text}</span>
-                        <span className="font-semibold shrink-0">-{zahlDe(item.weight)}</span>
+                        <span className="font-semibold shrink-0">-{zahl(item.weight)}</span>
                       </div>
                     ))}
                     <div className="text-right text-neutral-300 font-medium">
-                      dagegen {zahlDe(conSum)}
+                      {t('baum.dagegen', { against: zahl(conSum) })}
                     </div>
                   </div>
                 )}
@@ -292,7 +295,7 @@ function DecisionEdgeComponent({
                 {/* Total score */}
                 {hasScore && (
                   <div className="flex items-center justify-between border-t border-neutral-600/50 mt-1.5 pt-1.5">
-                    <span className="text-neutral-400 font-medium">Wertung</span>
+                    <span className="text-neutral-400 font-medium">{t('baum.wertung')}</span>
                     <span
                       className={`font-bold ${
                         totalScore > 0
@@ -303,7 +306,7 @@ function DecisionEdgeComponent({
                       }`}
                     >
                       {totalScore > 0 ? '+' : ''}
-                      {zahlDe(totalScore)}
+                      {zahl(totalScore)}
                     </span>
                   </div>
                 )}

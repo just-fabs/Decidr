@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef } from 'react';
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import { Plus, MessageSquare } from 'lucide-react';
 import { type DecisionNodeData, farbeVon } from '@/types';
-import { FRAGE_OHNE } from '@/utils/auswertung';
+import { useT } from '@/i18n';
 import { istPlatzhalter } from '@/utils/baum';
 import { fokussiere } from '@/utils/fokus';
 import { useDecisionStore } from '@/store/useDecisionStore';
@@ -11,6 +11,7 @@ import HinweisKnopf from './HinweisKnopf';
 type DecisionNodeType = Node<DecisionNodeData, 'decision'>;
 
 function DecisionNodeComponent({ id, data, selected }: NodeProps<DecisionNodeType>) {
+  const t = useT();
   const viewMode = useDecisionStore((s) => s.viewMode);
   const selectNode = useDecisionStore((s) => s.selectNode);
   const addOption = useDecisionStore((s) => s.addOption);
@@ -88,7 +89,7 @@ function DecisionNodeComponent({ id, data, selected }: NodeProps<DecisionNodeTyp
         className="flex h-10 w-[160px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-dashed border-[#6b6b6b] bg-transparent text-[13px] font-semibold text-aw-grau hover:border-neutral-400 hover:text-aw-text max-md:h-11"
       >
         <Plus className="h-4 w-4" aria-hidden="true" />
-        Folgefrage
+        {t('baum.platzhalter')}
         {handles}
       </div>
     );
@@ -128,13 +129,13 @@ function DecisionNodeComponent({ id, data, selected }: NodeProps<DecisionNodeTyp
       `}>
         <div className="flex items-start gap-2">
           {/* LB-60: Das „?“ gibt es nur in „Kurz“; in „Normal“ und „Alles“ steht die Bemerkung in der Karte */}
-          {mitHinweis && <HinweisKnopf name="Bemerkung anzeigen" text={data.remark} />}
+          {mitHinweis && <HinweisKnopf name={t('baum.bemerkung.zeigen')} text={data.remark} />}
           <p
             className={`text-sm leading-snug break-words ${
               leer ? 'italic font-normal text-aw-grau' : 'font-semibold text-neutral-100'
             }`}
           >
-            {leer ? FRAGE_OHNE : data.question}
+            {leer ? t('baum.frage.ohne') : data.question}
           </p>
         </div>
       </div>
@@ -157,7 +158,7 @@ function DecisionNodeComponent({ id, data, selected }: NodeProps<DecisionNodeTyp
         className="lb-optionknopf nodrag nopan aw-fokus flex h-9 w-full items-center justify-center gap-1.5 rounded-b-xl border-t border-aw-linie text-[13px] font-semibold text-[#d4d4d4] hover:bg-white/5 max-md:h-11"
       >
         <Plus className="h-4 w-4" aria-hidden="true" />
-        Option hinzufügen
+        {t('baum.option.neu')}
       </button>
 
       {/* Ausgang */}

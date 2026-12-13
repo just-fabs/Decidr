@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vite
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useDecisionStore } from '@/store/useDecisionStore';
+import { tr } from '@/i18n';
 import App from '@/App';
 import { merkeIntroGesehen } from '@/intro/merker';
 import { readFileSync } from 'node:fs';
@@ -435,7 +436,7 @@ describe('Tastatur (LB-82, N-7) und Entf/Rücktaste (L5, LB-32)', () => {
     await warte();
     expect(s().edges.map((e) => e.data!.label)).toEqual(['Netlify']);
     expect(host.querySelector('[data-meldung]')!.textContent).toContain('Option „Tailnet“ und 1 Folgefrage gelöscht.');
-    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual(['Option gelöscht']);
+    expect(s().verlauf.zurueck.map((x) => tr(x.name))).toEqual(['Option gelöscht']);
     // LB-87: der Fokus liegt auf „Rückgängig“ in der Meldung
     expect(document.activeElement?.textContent).toContain('Rückgängig');
   });

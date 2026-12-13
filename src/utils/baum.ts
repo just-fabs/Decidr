@@ -1,4 +1,6 @@
 import type { DecisionEdge, DecisionNode } from '@/types';
+import { de } from '@/i18n/de';
+import { en } from '@/i18n/en';
 
 /**
  * Reine Funktionen zur Gestalt des Baums (Spec „Leichter bauen“, Abschnitte B und I).
@@ -9,6 +11,17 @@ import type { DecisionEdge, DecisionNode } from '@/types';
 export const NEUE_FRAGE_ALT = 'Neue Frage';
 /** Alter Standardtext der Wurzel (LB-62). */
 export const WURZEL_TEXT_ALT = 'Was ist die grundlegende Frage?';
+
+/**
+ * L1, SP-27: Die Vorgabe für den Titel („Neue Entscheidung“ / „New decision“) wird als Wert im Baum gespeichert und gilt dann als
+ * Nutzerinhalt. Prüfungen auf die Vorgabe erkennen darum die Fassung BEIDER Sprachen.
+ */
+export const TITEL_VORGABEN: readonly string[] = [de['kopf.titel.vorgabe'], en['kopf.titel.vorgabe']];
+
+/** Ist `titel` (nach `trim()`) die Vorgabe einer der beiden Sprachen? */
+export function istTitelVorgabe(titel: string): boolean {
+  return TITEL_VORGABEN.includes(titel.trim());
+}
 
 /** AW-9: Wurzel = erste Frage in `nodes` ohne eingehende Option. */
 export function wurzelId(nodes: DecisionNode[], edges: DecisionEdge[]): string | null {

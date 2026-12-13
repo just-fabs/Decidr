@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { abonniereSprache } from '@/i18n';
 import type { DecisionFileSchema, ViewMode } from '@/types';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import { BSP, beispielZumLaden } from './beispiel';
@@ -159,3 +160,18 @@ export const useRundgang = create<RundgangStore>((set, get) => ({
   oeffneHilfe: () => set({ hilfeOffen: true }),
   schliesseHilfe: () => set({ hilfeOffen: false }),
 }));
+
+/**
+ * SP-28a: Solange der Rundgang läuft, tauscht ein Sprachwechsel den Beispielbaum gegen die Fassung der neuen Sprache
+ * (gleiche IDs, Gewichte und Lage), damit Karte und Baum dieselbe Sprache sprechen. Der Schritt bleibt (SP-19).
+ * Währenddessen ist alles hinter der Karte gesperrt, es geht nichts verloren; der eigene Baum der Wiederholung liegt in `kopie`
+ * und bleibt unberührt. Nach dem Ende ist der Baum Nutzerinhalt: Dann tut dieser Hörer nichts mehr (SP-26).
+ */
+abonniereSprache(() => {
+  const { aktiv, schritt } = useRundgang.getState();
+  if (!aktiv) return;
+  baum().loadTree(beispielZumLaden());
+  // Gleiche IDs: Die Canvas ordnet nur bei geänderter Gestalt neu an. Die Texte sind aber anders lang, also anstoßen (wie bei Rückgängig, LB-36).
+  useDecisionStore.setState((s) => ({ neuAnordnen: s.neuAnordnen + 1 }));
+  richteSchrittEin(schritt);
+});

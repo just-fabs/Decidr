@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vite
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useDecisionStore } from '@/store/useDecisionStore';
+import { tr } from '@/i18n';
 import App from '@/App';
 import { merkeIntroGesehen } from '@/intro/merker';
 import { MELDUNG_MS } from '@/components/Meldung';
@@ -226,7 +227,7 @@ describe('Strg+Z überall (LB-45) und mitten in der Eingabe (LB-40)', () => {
     act(() => feld.focus());
     tippe(feld, 'Wo hosten? Und');
     tippe(feld, 'Wo hosten? Und wie?');
-    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual(['Frage geändert']);
+    expect(s().verlauf.zurueck.map((x) => tr(x.name))).toEqual(['Frage geändert']);
     const e = strgZ(feld);
     expect(e.defaultPrevented).toBe(true);
     expect(feld.value).toBe('Wo hosten?');
@@ -249,7 +250,7 @@ describe('Strg+Z überall (LB-45) und mitten in der Eingabe (LB-40)', () => {
     act(() => feld.blur());
     act(() => feld.focus());
     tippe(feld, 'AB');
-    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual(['Frage geändert', 'Frage geändert']);
+    expect(s().verlauf.zurueck.map((x) => tr(x.name))).toEqual(['Frage geändert', 'Frage geändert']);
     strgZ(feld);
     expect(feld.value).toBe('A');
   });
@@ -401,13 +402,13 @@ describe('Argumente und Gewicht über die Leiste (LB-35)', () => {
     tippe(feld, 'S');
     tippe(feld, 'Sonne');
     expect(letzter()).toBe('Rückgängig: Argument geändert');
-    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual(['Argument angelegt', 'Argument geändert']);
+    expect(s().verlauf.zurueck.map((x) => tr(x.name))).toEqual(['Argument angelegt', 'Argument geändert']);
     act(() => feld.blur());
     klick(aside.querySelector<HTMLElement>('[role="radio"][aria-checked="false"]')!);
     expect(letzter()).toBe('Rückgängig: Gewicht geändert');
     klick(aside.querySelector<HTMLElement>('button[aria-label^="Argument „Sonne“ entfernen"]')!);
     expect(letzter()).toBe('Rückgängig: Argument entfernt');
-    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual([
+    expect(s().verlauf.zurueck.map((x) => tr(x.name))).toEqual([
       'Argument angelegt',
       'Argument geändert',
       'Gewicht geändert',

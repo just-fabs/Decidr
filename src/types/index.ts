@@ -1,4 +1,5 @@
 import type { Node, Edge } from '@xyflow/react';
+import type { Msg, Schluessel } from '@/i18n';
 import type { Schrittart, Verlauf } from '@/utils/verlauf';
 
 export type ViewMode = 'simple' | 'normal' | 'detailed';
@@ -7,7 +8,8 @@ export type ViewMode = 'simple' | 'normal' | 'detailed';
 export interface Meldung {
   /** zählt hoch: eine neue Meldung ersetzt die alte, auch bei gleichem Text (LB-31) */
   nr: number;
-  text: string;
+  /** Schlüssel und Werte statt des fertigen Satzes: Der Text steht nach einem Sprachwechsel in der neuen Sprache (SP-41) */
+  msg: Msg;
   art: 'geloescht' | 'neu';
   /** Wohin der Fokus geht, wenn die Meldung mit Esc geschlossen wird (LB-87) */
   ziel: { typ: 'frage' | 'option'; id: string } | null;
@@ -27,13 +29,13 @@ export interface DecisionNodeData {
 }
 
 /**
- * LB-53 (F1 = A): Farben der Frage. `colorIndex` 0 bis 3 bleibt wie in jeder alten Datei;
+ * LB-53 (F1 = A): Farben der Frage. `schluessel`: Name der Farbe im Wörterbuch (E12). `colorIndex` 0 bis 3 bleibt wie in jeder alten Datei;
  * nur die Werte ändern sich. Was früher Blau war (Index 1), wird als Hellgrau gezeigt.
  * `feld`: Farbfeld im Editor, `flaeche`: Fläche der Karte, `linie`: Linie des Wegs.
  */
 export const NODE_COLORS = [
   {
-    name: 'Grau',
+    schluessel: 'farbe.grau' satisfies Schluessel,
     bg: 'bg-[#262626]',
     headerRoot: 'bg-neutral-500/20',
     headerChild: 'bg-neutral-700/30',
@@ -44,7 +46,7 @@ export const NODE_COLORS = [
     linie: '#737373',
   },
   {
-    name: 'Hellgrau',
+    schluessel: 'farbe.hellgrau' satisfies Schluessel,
     bg: 'bg-[#3a3a3a]',
     headerRoot: 'bg-neutral-300/15',
     headerChild: 'bg-neutral-300/10',
@@ -55,7 +57,7 @@ export const NODE_COLORS = [
     linie: '#a3a3a3',
   },
   {
-    name: 'Grün',
+    schluessel: 'farbe.gruen' satisfies Schluessel,
     bg: 'bg-[#064e3b]',
     headerRoot: 'bg-emerald-500/20',
     headerChild: 'bg-emerald-700/30',
@@ -66,7 +68,7 @@ export const NODE_COLORS = [
     linie: '#10b981',
   },
   {
-    name: 'Gelb',
+    schluessel: 'farbe.gelb' satisfies Schluessel,
     bg: 'bg-[#78350f]',
     headerRoot: 'bg-amber-500/20',
     headerChild: 'bg-amber-700/30',
@@ -157,8 +159,8 @@ export interface DecisionStore {
   zieht: boolean;
   /** Meldung unten nach dem Löschen und nach „Neu“ (LB-26 bis LB-31, LB-46); höchstens eine */
   meldung: Meldung | null;
-  /** Text für den Statusbereich der Vorlese-Programme (LB-86); `nr` zählt hoch, damit auch gleiche Texte neu gelten */
-  ansage: { text: string; nr: number };
+  /** Text für den Statusbereich der Vorlese-Programme (LB-86), als Schlüssel und Werte (SP-41); `nr` zählt hoch, damit auch gleiche Texte neu gelten */
+  ansage: { msg: Msg | null; nr: number };
   /** zählt hoch, wenn der Baum nach Rückgängig/Wiederholen neu angeordnet werden muss (andere Darstellung als beim Schritt) */
   neuAnordnen: number;
 
@@ -217,6 +219,8 @@ export interface DecisionStore {
   beginneZiehen: () => void;
   beendeZiehen: () => void;
   schliesseMeldung: () => void;
+  /** SP-37: Der Statusbereich liest nach dem Sprachwechsel „Language: English“ bzw. „Sprache: Deutsch“ vor */
+  sageSprache: () => void;
   /** Leert den Verlauf (Grundzustand, Tests) */
   leereVerlauf: () => void;
   /** LB-64: erster Start, Text wird zur Wurzelfrage; `false` bei leerem Text */

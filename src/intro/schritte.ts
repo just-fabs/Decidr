@@ -1,10 +1,10 @@
-import type { TextSchluessel } from './texte';
+import type { Schluessel } from '@/i18n';
 import { BSP } from './beispiel';
 
 /** Ein Schritt des Rundgangs (Spec Intro, Tabelle „Schritte“, IN-12). */
 export interface Schritt {
-  titel: TextSchluessel;
-  text: TextSchluessel;
+  titel: Schluessel;
+  text: Schluessel;
   /** CSS-Auswahl des markierten Elements; `null` = keine Markierung, Karte mittig */
   ziel: string | null;
   /** Ziel liegt in der Baumfläche und wird bei Bedarf in die Sicht verschoben (IN-16) */

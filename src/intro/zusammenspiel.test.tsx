@@ -6,7 +6,7 @@ import App from '@/App';
 import { autoRestore, autoSave } from '@/utils/localStorage';
 import { beispielZumLaden } from './beispiel';
 import { INTRO_SCHLUESSEL, merkeIntroGesehen } from './merker';
-import { TEXTE } from './texte';
+import { de as TEXTE } from '@/i18n/de';
 import { useRundgang } from './useRundgang';
 
 /**

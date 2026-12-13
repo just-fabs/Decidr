@@ -116,9 +116,10 @@ export default function App() {
   return (
     <ReactFlowProvider>
       <div className="flex flex-col h-dvh w-screen overflow-hidden bg-neutral-925">
+        {/* Die Kopfleiste sperrt sich selbst (`inert` je Gruppe): Der Sprachumschalter bleibt bedienbar (SP-33) */}
+        <Toolbar />
         {/* `contents`: kein eigenes Kästchen, nur `inert` für alles unter Rundgang oder Hilfe (IN-15, IN-41) */}
         <div inert={tourAktiv || hilfeOffen} className="contents">
-        <Toolbar />
         {handy && <Reiterleiste />}
         <div className="flex-1 min-h-0 relative flex">
           {/* Baumfläche: bleibt immer an derselben Stelle im Baum, damit React Flow beim

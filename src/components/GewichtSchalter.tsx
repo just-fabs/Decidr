@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { GEWICHT_STUFEN, eigenerWertText, gewichtName } from '@/utils/woerter';
+import { GEWICHT_STUFEN, eigenerWertText, gewichtName, gewichtText } from '@/utils/woerter';
+import { useT } from '@/i18n';
 
 /**
  * LB-34, LB-34a, LB-34b, LB-85: Gewicht als Schalter leicht / mittel / stark.
@@ -15,10 +16,11 @@ export default function GewichtSchalter({
   argumentText: string;
   onChange: (weight: number) => void;
 }) {
+  const t = useT();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const aktuell = gewichtName(weight);
   const eigener = eigenerWertText(weight);
-  const name = argumentText.trim() === '' ? 'Gewicht von Argument ohne Text' : `Gewicht von „${argumentText.trim()}“`;
+  const name = argumentText.trim() === '' ? t('gewicht.name.ohne') : t('gewicht.name', { text: argumentText.trim() });
 
   // Roving tabindex: das gewählte Feld ist per Tab erreichbar, sonst das erste
   const tabIndexVon = (wert: number) => (aktuell ? (wert === weight ? 0 : -1) : wert === 1 ? 0 : -1);
@@ -60,7 +62,7 @@ export default function GewichtSchalter({
                   : 'font-normal text-aw-grau hover:bg-aw-gedrueckt'
               }`}
             >
-              {stufe.name}
+              {gewichtText(stufe.name)}
             </button>
           );
         })}

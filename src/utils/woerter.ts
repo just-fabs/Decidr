@@ -1,5 +1,6 @@
 import type { DecisionEdge, DecisionNode } from '@/types';
-import { berechneWertung, formatWertung, frageText, optionName, wurzelId, zahlDe } from '@/utils/auswertung';
+import { berechneWertung, formatWertung, frageText, nameOhne, optionName, wurzelId, zahl } from '@/utils/auswertung';
+import { tr, type Msg, type Schluessel } from '@/i18n';
 import { folgefragenIds, istPlatzhalter } from '@/utils/baum';
 
 export { folgefragenIds };
@@ -9,7 +10,7 @@ export { folgefragenIds };
  * Nichts davon wird gespeichert.
  */
 
-/** LB-34: leicht = 1, mittel = 2, stark = 3. Gespeichert wird weiter die Zahl (LB-93). */
+/** LB-34: leicht = 1, mittel = 2, stark = 3. Gespeichert wird weiter die Zahl (LB-93). `name` ist der Schlüssel der Stufe; der Text steht im Wörterbuch (`gewicht.<name>`). */
 export const GEWICHT_STUFEN = [
   { wert: 1, name: 'leicht' },
   { wert: 2, name: 'mittel' },
@@ -23,11 +24,17 @@ export function gewichtName(weight: unknown): GewichtName | null {
   return GEWICHT_STUFEN.find((s) => s.wert === weight)?.name ?? null;
 }
 
+/** Der Text einer Gewichtsstufe in der aktiven Sprache („leicht“ / „light“) */
+export function gewichtText(name: GewichtName): string {
+  return tr(`gewicht.${name}`);
+}
+
 /** LB-34a: Text neben dem Schalter bei einem Wert außerhalb 1 bis 3; sonst `null`. */
 export function eigenerWertText(weight: unknown): string | null {
   if (gewichtName(weight) !== null) return null;
-  const zahl = typeof weight === 'number' ? weight.toLocaleString('de-DE') : weight;
-  return `eigener Wert ${typeof weight === 'number' || typeof weight === 'string' ? zahl : 'fehlt'}`;
+  if (typeof weight === 'number') return tr('gewicht.eigener', { value: weight });
+  if (typeof weight === 'string') return tr('gewicht.eigener', { value: weight });
+  return tr('gewicht.eigener.fehlt');
 }
 
 /** Kürzt auf `max` Zeichen mit „…“ (LB-27). */
@@ -43,22 +50,24 @@ function echteFragen(ids: string[], nodes: DecisionNode[], edges: DecisionEdge[]
     .filter((n): n is DecisionNode => !!n && !istPlatzhalter(n, nodes, edges)).length;
 }
 
-function mitFolgefragen(titel: string, n: number): string {
-  if (n === 0) return `${titel} gelöscht.`;
-  return `${titel} und ${n === 1 ? '1 Folgefrage' : `${n} Folgefragen`} gelöscht.`;
+/** SP-41: Die Meldung ist ein Schlüssel mit Werten, kein fertiger Satz; der Text entsteht bei jeder Darstellung neu. */
+function mitFolgefragen(titel: Msg, n: number): Msg {
+  if (n === 0) return { key: 'meldung.geloescht', werte: { subject: titel } };
+  const folge: Msg = n === 1 ? { key: 'meldung.folgefragen.eins' } : { key: 'meldung.folgefragen.mehr', werte: { count: n } };
+  return { key: 'meldung.geloescht.folge', werte: { subject: titel, followups: folge } };
 }
 
 /** LB-27: Meldung nach „Frage löschen“. Muss vor dem Löschen aufgerufen werden. */
-export function meldungFrage(node: DecisionNode, nodes: DecisionNode[], edges: DecisionEdge[]): string {
+export function meldungFrage(node: DecisionNode, nodes: DecisionNode[], edges: DecisionEdge[]): Msg {
   const text = (node.data.question ?? '').trim();
-  const titel = text === '' ? 'Frage ohne Text' : `Frage „${kuerze(text)}“`;
+  const titel: Msg = text === '' ? { key: 'meldung.frage.ohne' } : { key: 'meldung.frage', werte: { text: kuerze(text) } };
   return mitFolgefragen(titel, echteFragen(folgefragenIds(node.id, edges), nodes, edges));
 }
 
 /** LB-27: Meldung nach „Option löschen“ (die Zielfrage zählt mit, wenn sie kein Platzhalter ist). Vor dem Löschen aufrufen. */
-export function meldungOption(edge: DecisionEdge, nodes: DecisionNode[], edges: DecisionEdge[]): string {
+export function meldungOption(edge: DecisionEdge, nodes: DecisionNode[], edges: DecisionEdge[]): Msg {
   const name = (edge.data?.label ?? '').trim();
-  const titel = name === '' ? 'Option ohne Namen' : `Option „${kuerze(name)}“`;
+  const titel: Msg = name === '' ? { key: 'meldung.option.ohne' } : { key: 'meldung.option', werte: { name: kuerze(name) } };
   return mitFolgefragen(titel, echteFragen([edge.target, ...folgefragenIds(edge.target, edges)], nodes, edges));
 }
 
@@ -67,7 +76,7 @@ export function bezugFrage(node: DecisionNode, edges: DecisionEdge[]): string | 
   const eingang = edges.find((e) => e.target === node.id);
   if (!eingang) return null;
   const name = (eingang.data?.label ?? '').trim();
-  return name === '' ? 'nach der Option ohne Namen' : `nach der Option „${kuerze(name)}“`;
+  return name === '' ? tr('leiste.bezug.frage.ohne') : tr('leiste.bezug.frage', { name: kuerze(name) });
 }
 
 /** LB-68: Bezug einer Option: die Frage, von der sie ausgeht. */
@@ -75,7 +84,7 @@ export function bezugOption(edge: DecisionEdge, nodes: DecisionNode[]): string |
   const quelle = nodes.find((n) => n.id === edge.source);
   if (!quelle) return null;
   const text = (quelle.data.question ?? '').trim();
-  return text === '' ? 'zur Frage ohne Text' : `zur Frage „${kuerze(text)}“`;
+  return text === '' ? tr('leiste.bezug.option.ohne') : tr('leiste.bezug.option', { text: kuerze(text) });
 }
 
 /** LB-34c: „Wertung dieser Option“, getrennt in Haupt- und Nebenteil. */
@@ -85,39 +94,42 @@ export function wertungZeile(edge: DecisionEdge): { haupt: string; neben: string
   if (pros.length === 0 && cons.length === 0) return null;
   const w = berechneWertung(pros, cons);
   return {
-    haupt: `Wertung dieser Option: ${formatWertung(w.gesamt)}`,
-    neben: `(dafür ${zahlDe(w.pro)}, dagegen ${zahlDe(w.con)})`,
+    haupt: tr('option.wertung', { score: formatWertung(w.gesamt) }),
+    neben: tr('option.wertung.teile', { for: zahl(w.pro), against: zahl(w.con) }),
   };
 }
 
-export const OHNE_ARGUMENTE =
-  'Noch keine Argumente. In der Auswertung zählt die Option erst mit einem Argument.';
+/** Text, solange eine Option noch kein Argument hat (in der aktiven Sprache) */
+export function ohneArgumenteText(): string {
+  return tr('option.ohne.argumente');
+}
 
 /** LB-83: Name einer Frage für Vorlese-Programme. */
 export function frageAriaLabel(node: DecisionNode, edges: DecisionEdge[], nodes: DecisionNode[] = []): string {
   if (nodes.length > 0 && istPlatzhalter(node, nodes, edges)) {
     const eingang = edges.find((e) => e.target === node.id);
-    return `Folgefrage nach ${eingang ? optionName(eingang) : 'Option ohne Namen'} anlegen`;
+    return tr('a11y.platzhalter', { option: eingang ? optionName(eingang) : nameOhne() });
   }
   const n = edges.filter((e) => e.source === node.id).length;
-  return `Frage: ${frageText(node)}, ${n} ${n === 1 ? 'Option' : 'Optionen'}`;
+  return n === 1 ? tr('a11y.frage.eins', { text: frageText(node) }) : tr('a11y.frage.mehr', { text: frageText(node), count: n });
 }
 
 /** LB-83: Name einer Option; ohne Argumente „noch nicht bewertet“. */
 export function optionAriaLabel(edge: DecisionEdge): string {
   const w = berechneWertung(edge.data?.pros, edge.data?.cons);
-  return `Option: ${optionName(edge)}, ${w.bewertet ? `Wertung ${formatWertung(w.gesamt)}` : 'noch nicht bewertet'}`;
+  return w.bewertet
+    ? tr('a11y.option', { name: optionName(edge), score: formatWertung(w.gesamt) })
+    : tr('a11y.option.offen', { name: optionName(edge) });
 }
 
-/** Wort für Vorlese-Programme statt „node“ (LB-48, LB-83). */
-export const ROLLE_FRAGE = 'Frage';
-/** Wort für Vorlese-Programme statt „edge“ (LB-48, LB-83). */
-export const ROLLE_OPTION = 'Option';
+/** Wörterbuch-Schlüssel der Rollenwörter für Vorlese-Programme statt „node“ und „edge“ (LB-48, LB-83). */
+export const ROLLE_FRAGE: Schluessel = 'rolle.frage';
+export const ROLLE_OPTION: Schluessel = 'rolle.option';
 /** R10-K5: „+ Folgefrage“ ist noch keine Frage (LB-21), sondern etwas zum Anklicken. */
-export const ROLLE_PLATZHALTER = 'Knopf';
+export const ROLLE_PLATZHALTER: Schluessel = 'rolle.platzhalter';
 
 /**
- * LB-83: Anzeige-Kopien der Fragen mit Namen und deutscher Rollenbeschreibung.
+ * LB-83: Anzeige-Kopien der Fragen mit Namen und Rollenbeschreibung in der aktiven Sprache.
  * Nur für React Flow; gespeichert wird weiter das Original ohne diese Felder.
  * R10-S1: Die Markierung im Baum (`selected`) kommt aus der Auswahl im Store, nicht aus dem Innenleben von React Flow.
  */
@@ -130,7 +142,7 @@ export function anzeigeNodes(
     ...n,
     selected: n.id === selectedNodeId,
     ariaLabel: frageAriaLabel(n, edges, nodes),
-    domAttributes: { 'aria-roledescription': istPlatzhalter(n, nodes, edges) ? ROLLE_PLATZHALTER : ROLLE_FRAGE },
+    domAttributes: { 'aria-roledescription': tr(istPlatzhalter(n, nodes, edges) ? ROLLE_PLATZHALTER : ROLLE_FRAGE) },
   }));
 }
 
@@ -140,7 +152,7 @@ export function anzeigeEdges(edges: DecisionEdge[], selectedEdgeId: string | nul
     ...e,
     selected: e.id === selectedEdgeId,
     ariaLabel: optionAriaLabel(e),
-    domAttributes: { 'aria-roledescription': ROLLE_OPTION },
+    domAttributes: { 'aria-roledescription': tr(ROLLE_OPTION) },
   }));
 }
 
@@ -158,17 +170,19 @@ export function faerbeMitFolgefragen(
   return nodes.map((n) => (ziele.has(n.id) ? { ...n, data: { ...n.data, colorIndex } } : n));
 }
 
-/** Deutsche Beschriftungen von React Flow (LB-83, Wort-Tabelle „Baum“). */
-export const ARIA_LABELS = {
-  'node.a11yDescription.default': 'Enter wählt die Frage aus.',
-  'node.a11yDescription.keyboardDisabled': 'Enter wählt die Frage aus.',
-  'node.a11yDescription.ariaLiveMessage': () => 'Frage verschoben.',
-  'edge.a11yDescription.default': 'Enter wählt die Option aus.',
-  'controls.ariaLabel': 'Ansicht steuern',
-  'controls.zoomIn.ariaLabel': 'Vergrößern',
-  'controls.zoomOut.ariaLabel': 'Verkleinern',
-  'controls.fitView.ariaLabel': 'Ganzen Baum zeigen',
-  'controls.interactive.ariaLabel': 'Bewegen und Auswählen sperren',
-  'minimap.ariaLabel': 'Übersicht',
-  'handle.ariaLabel': 'Anschlusspunkt',
-};
+/** Beschriftungen von React Flow in der aktiven Sprache (LB-83, Wort-Tabelle „Baum“). */
+export function ariaLabels() {
+  return {
+    'node.a11yDescription.default': tr('rf.frage.beschreibung'),
+    'node.a11yDescription.keyboardDisabled': tr('rf.frage.beschreibung'),
+    'node.a11yDescription.ariaLiveMessage': () => tr('rf.frage.verschoben'),
+    'edge.a11yDescription.default': tr('rf.option.beschreibung'),
+    'controls.ariaLabel': tr('rf.steuerung'),
+    'controls.zoomIn.ariaLabel': tr('rf.vergroessern'),
+    'controls.zoomOut.ariaLabel': tr('rf.verkleinern'),
+    'controls.fitView.ariaLabel': tr('rf.einpassen'),
+    'controls.interactive.ariaLabel': tr('rf.sperren'),
+    'minimap.ariaLabel': tr('rf.uebersicht'),
+    'handle.ariaLabel': tr('rf.anschluss'),
+  };
+}

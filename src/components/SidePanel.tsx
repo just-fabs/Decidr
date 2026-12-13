@@ -4,6 +4,7 @@ import { useDecisionStore } from '@/store/useDecisionStore';
 import { useIstHandy } from '@/hooks/useIstHandy';
 import { istPlatzhalter, wurzelId } from '@/utils/baum';
 import { bezugFrage, bezugOption } from '@/utils/woerter';
+import { useT } from '@/i18n';
 import NodeEditor from './NodeEditor';
 import EdgeEditor from './EdgeEditor';
 
@@ -13,6 +14,7 @@ import EdgeEditor from './EdgeEditor';
  * nicht mehr bei `top: 0` (C7, L7 belegt). Das Blatt ist nicht modal, der Fokus wird nicht gefangen.
  */
 export default function SidePanel() {
+  const t = useT();
   const titelId = useId();
   const handy = useIstHandy();
   const selectedNodeId = useDecisionStore((s) => s.selectedNodeId);
@@ -62,7 +64,7 @@ export default function SidePanel() {
   };
 
   const Huelle = handy ? 'section' : 'aside';
-  const loeschText = node ? 'Frage löschen' : 'Option löschen';
+  const loeschText = node ? t('leiste.frage.loeschen') : t('leiste.option.loeschen');
 
   return (
     <Huelle
@@ -96,7 +98,7 @@ export default function SidePanel() {
       <div className={`flex items-start justify-between gap-2 border-b border-neutral-700/50 py-2 ${handy ? 'pl-4 pr-4' : 'pl-4 pr-2'}`}>
         <div className="min-w-0 pt-1.5">
           <h2 id={titelId} className="text-lg font-bold leading-6 text-aw-text">
-            {node ? 'Frage' : 'Option'}
+            {node ? t('leiste.frage') : t('leiste.option')}
           </h2>
           {bezug && <p className="break-words text-xs text-aw-grau">{bezug}</p>}
         </div>
@@ -106,14 +108,14 @@ export default function SidePanel() {
             onClick={clearSelection}
             className="aw-fokus h-11 min-w-11 shrink-0 rounded-md border border-lb-rahmen px-4 text-[15px] font-semibold text-aw-text hover:bg-aw-gedrueckt"
           >
-            Fertig
+            {t('leiste.fertig')}
           </button>
         ) : (
           <button
             type="button"
             onClick={clearSelection}
-            aria-label="Schließen"
-            title="Schließen"
+            aria-label={t('leiste.schliessen')}
+            title={t('leiste.schliessen')}
             className="aw-fokus flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-aw-grau hover:bg-aw-gedrueckt hover:text-aw-text"
           >
             <X className="h-5 w-5" aria-hidden="true" />

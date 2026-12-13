@@ -4,13 +4,12 @@ import { useDecisionStore } from '@/store/useDecisionStore';
 import { NODE_COLORS, farbIndexVon } from '@/types';
 import { wurzelId } from '@/utils/auswertung';
 import { NEUE_FRAGE_ALT, istPlatzhalter } from '@/utils/baum';
+import { useT } from '@/i18n';
 
-// E11: Die Startfrage hat keine eigene Farbwahl, sie übernimmt die Farbe einer gefärbten Frage
-export const HINWEIS_FARBE_STARTFRAGE =
-  'Die erste Frage hat keine eigene Farbwahl. Sie übernimmt die Farbe, sobald du eine andere Frage färbst.';
-export const HINWEIS_FARBE_FELDER = 'Gilt für diese Frage und alles dahinter. Die erste Frage übernimmt die Farbe.';
+// E11: Die Startfrage hat keine eigene Farbwahl, sie übernimmt die Farbe einer gefärbten Frage (`farbe.hinweis.erste`, `farbe.hinweis`)
 
 export default function NodeEditor({ nodeId }: { nodeId: string }) {
+  const t = useT();
   const frageId = useId();
   const bemerkungId = useId();
   const node = useDecisionStore((s) => s.nodes.find((n) => n.id === nodeId));
@@ -49,7 +48,7 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <label htmlFor={frageId} className="lb-feldname">Frage</label>
+        <label htmlFor={frageId} className="lb-feldname">{t('frage.feld')}</label>
         <textarea
           id={frageId}
           ref={frageRef}
@@ -58,12 +57,12 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
           onBlur={schliesseTextschritt}
           className="field-textarea"
           rows={2}
-          placeholder="Wie lautet die Frage?"
+          placeholder={t('frage.platzhalter')}
         />
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor={bemerkungId} className="lb-feldname">Bemerkung</label>
+        <label htmlFor={bemerkungId} className="lb-feldname">{t('frage.bemerkung')}</label>
         <textarea
           id={bemerkungId}
           value={remark}
@@ -71,16 +70,14 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
           onBlur={schliesseTextschritt}
           className="field-textarea"
           rows={3}
-          placeholder="Was man dazu wissen sollte"
+          placeholder={t('frage.bemerkung.platzhalter')}
         />
       </div>
 
       {istWurzel ? (
         <div className="space-y-1.5">
-          <span className="lb-feldname">Farbe</span>
-          <p className="text-xs text-aw-grau">
-            {HINWEIS_FARBE_STARTFRAGE}
-          </p>
+          <span className="lb-feldname">{t('farbe.feld')}</span>
+          <p className="text-xs text-aw-grau">{t('farbe.hinweis.erste')}</p>
         </div>
       ) : (
         <ColorPicker value={colorIndex} onChange={faerbe} />
@@ -93,7 +90,7 @@ export default function NodeEditor({ nodeId }: { nodeId: string }) {
         className="aw-fokus flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-lb-rahmen px-3 text-[13px] font-semibold text-aw-text hover:bg-aw-gedrueckt max-md:min-h-11"
       >
         <Plus className="h-4 w-4" aria-hidden="true" />
-        Option hinzufügen
+        {t('baum.option.neu')}
       </button>
     </div>
   );
@@ -106,20 +103,21 @@ function ColorPicker({
   value: number;
   onChange: (index: number) => void;
 }) {
+  const t = useT();
   const titelId = useId();
   return (
     <div role="group" aria-labelledby={titelId} className="space-y-1.5">
-      <span id={titelId} className="lb-feldname">Farbe</span>
-      <p className="text-xs text-aw-grau">{HINWEIS_FARBE_FELDER}</p>
+      <span id={titelId} className="lb-feldname">{t('farbe.feld')}</span>
+      <p className="text-xs text-aw-grau">{t('farbe.hinweis')}</p>
       <div className="flex items-center gap-2 py-1 md:gap-3">
         {NODE_COLORS.map((color, index) => (
           <button
             key={index}
             type="button"
             onClick={() => onChange(index)}
-            aria-label={color.name}
+            aria-label={t(color.schluessel)}
             aria-pressed={value === index}
-            title={color.name}
+            title={t(color.schluessel)}
             className={`
               aw-fokus h-11 w-11 rounded-full md:h-7 md:w-7
               ${color.swatch}

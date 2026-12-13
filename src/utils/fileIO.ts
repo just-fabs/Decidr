@@ -1,4 +1,5 @@
 import type { DecisionFileSchema } from '@/types';
+import { tr } from '@/i18n';
 
 function isFileSystemAccessSupported(): boolean {
   return 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
@@ -14,7 +15,7 @@ export async function saveToFile(data: DecisionFileSchema): Promise<void> {
         suggestedName: fileName,
         types: [
           {
-            description: 'Decidr-Entscheidung',
+            description: tr('datei.typ'),
             accept: { 'application/json': ['.decidr.json', '.json'] },
           },
         ],
@@ -46,7 +47,7 @@ export async function loadFromFile(): Promise<DecisionFileSchema | null> {
       const [handle] = await (window as unknown as { showOpenFilePicker: (opts: unknown) => Promise<FileSystemFileHandle[]> }).showOpenFilePicker({
         types: [
           {
-            description: 'Decidr-Entscheidung',
+            description: tr('datei.typ'),
             accept: { 'application/json': ['.decidr.json', '.json'] },
           },
         ],

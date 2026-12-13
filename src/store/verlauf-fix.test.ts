@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useDecisionStore } from '@/store/useDecisionStore';
+import { tr } from '@/i18n';
 import { MAX_SCHRITTE, schnappschuss } from '@/utils/verlauf';
 
 /**
@@ -13,7 +14,7 @@ const dateiInhalt = () => {
   const f = s().toFileSchema();
   return JSON.stringify({ version: f.version, title: f.title, nodes: f.nodes, edges: f.edges });
 };
-const namen = () => s().verlauf.zurueck.map((x) => x.name);
+const namen = () => s().verlauf.zurueck.map((x) => tr(x.name));
 const knoten = (id: string) => s().nodes.find((n) => n.id === id)!;
 const kante = (id: string) => s().edges.find((e) => e.id === id)!;
 
@@ -59,7 +60,7 @@ describe('R15-M1: Rückgängig und Wiederholen sind während eines Ziehens gespe
     expect(s().rueckgaengig()).toBe(false);
     expect(s().wiederholen()).toBe(false);
     expect(s().edges.some((e) => e.id === a.edgeId)).toBe(false); // „Tailnet“ bleibt gelöscht, der Stand ist unverändert
-    expect(s().verlauf.zurueck.map((x) => x.name)).toEqual(['Option gelöscht']);
+    expect(s().verlauf.zurueck.map((x) => tr(x.name))).toEqual(['Option gelöscht']);
 
     // 3. Loslassen: ein Schritt „Verschoben“
     s().beendeZiehen();
@@ -342,7 +343,7 @@ describe('S3-1 / R15-K5: „Neu“ auf leerem Baum und Doppelklick', () => {
     s().neuBeginnen();
     s().neuBeginnen();
     expect(namen()).toEqual(['Neu begonnen']);
-    expect(s().meldung?.text).toBe('Neuer Baum begonnen.');
+    expect(tr(s().meldung!.msg)).toBe('Neuer Baum begonnen.');
     expect(s().rueckgaengig()).toBe(true);
     expect(dateiInhalt()).toBe(alt);
     expect(s().edges.some((e) => e.id === a.edgeId)).toBe(true);

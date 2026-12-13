@@ -8,7 +8,8 @@ import { auswerten, berechneWertung } from '@/utils/auswertung';
 import { BEISPIEL_DE, BSP, beispielZumLaden } from './beispiel';
 import { INTRO_SCHLUESSEL, introGesehen, merkeIntroGesehen } from './merker';
 import { SCHRITTE, SCHRITT_ANZAHL } from './schritte';
-import { TEXTE } from './texte';
+import { de as TEXTE } from '@/i18n/de';
+import { tr } from '@/i18n';
 import { useRundgang } from './useRundgang';
 
 /**
@@ -22,9 +23,9 @@ let root: Root;
 const s = () => useDecisionStore.getState();
 const r = () => useRundgang.getState();
 
-function matchMediaMit(handy: boolean) {
+function matchMediaMit(handy: boolean, breit = false) {
   window.matchMedia = ((query: string) => ({
-    matches: handy && query.includes('max-width: 767px'),
+    matches: (handy && query.includes('max-width: 767px')) || (breit && query.includes('min-width: 1280px')),
     media: query,
     addEventListener() {},
     removeEventListener() {},
@@ -239,12 +240,17 @@ describe('IN-7, IN-18, IN-19: Ende des Erstlaufs schreibt den Merker', () => {
   it('IN-15: Solange der Rundgang läuft, ist die App darunter inert', async () => {
     await zeige();
     await warte();
+    // E12/SP-33: Die Kopfleiste sperrt sich gruppenweise, nur der Sprachumschalter bleibt bedienbar
+    const header = document.querySelector('header')!;
     const inert = document.querySelector('[inert]');
     expect(inert).not.toBeNull();
-    expect(inert!.contains(document.querySelector('header'))).toBe(true);
     expect(inert!.contains(document.querySelector('[data-rundgang]'))).toBe(false);
+    for (const k of header.querySelectorAll('input, button:not([data-sprache])')) expect(k.closest('[inert]')).not.toBeNull();
+    expect(header.querySelector('[data-sprache]')!.closest('[inert]')).toBeNull();
+    expect(document.querySelector('.react-flow, [id="baum-flaeche"]')!.closest('[inert]')).not.toBeNull();
     await taste('Escape');
-    expect(document.querySelector('header')!.closest('[inert]')).toBeNull();
+    expect(header.closest('[inert]')).toBeNull();
+    expect(header.querySelector('[inert]')).toBeNull();
   });
 });
 
@@ -375,7 +381,7 @@ describe('IN-40: Hilfe-Knopf', () => {
     await warte();
     const k = document.querySelector<HTMLElement>('[data-intro="hilfe"]')!;
     expect(k).not.toBeNull();
-    expect(k.getAttribute('aria-label')).toBe(TEXTE['hilfe.knopf']);
+    expect(k.getAttribute('aria-label')).toBe(tr('hilfe.knopf'));
     await klick(k);
     const dialog = document.querySelector('[role="dialog"]')!;
     expect(dialog.textContent).toContain(TEXTE['hilfe.rundgang']);
@@ -397,14 +403,17 @@ describe('IN-40: Hilfe-Knopf', () => {
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain(TEXTE['hilfe.auswertung.handy']);
   });
 
-  it('ist der letzte Eintrag der Kopfleiste und hat keinen Text im JSX (Knopf zeigt nur Symbol und Name)', async () => {
+  it('ist der letzte Eintrag der Kopfleiste (im DOM, nicht per CSS `order`: SP-34) und hat nur Symbol und Name am Handy', async () => {
     merkeIntroGesehen();
+    matchMediaMit(false, true); // ab 1280 px: eine Zeile, Sprache und Hilfe hinter „Speichern“
     await zeige();
     const header = document.querySelector('header')!;
     const k = header.querySelector('[data-intro="hilfe"]')!;
-    expect(k.classList.contains('md:order-last')).toBe(true);
+    const tabfolge = [...header.querySelectorAll('input, button')];
+    expect(tabfolge[tabfolge.length - 1]).toBe(k);
+    expect(k.classList.contains('md:order-last')).toBe(false);
     expect(k.classList.contains('h-11') && k.classList.contains('w-11')).toBe(true); // 44 × 44 am Handy (IN-39)
-    expect(k.getAttribute('title')).toBe(TEXTE['hilfe.knopf.titel']);
+    expect(k.getAttribute('title')).toBe(tr('hilfe.knopf.titel'));
   });
 
   it('Klick auf den Hintergrund schließt (IN-45)', async () => {

@@ -1,3 +1,5 @@
+import type { TFunktion } from '@/i18n';
+
 /**
  * Tastenkürzel von Rückgängig, Wiederholen, Entf/Rücktaste (LB-32, LB-45): reine Entscheidungen über einen Tastendruck.
  * Die Verdrahtung mit dem Store steht in `hooks/useTastenkuerzel.ts`.
@@ -6,6 +8,11 @@
 export function istMac(): boolean {
   if (typeof navigator === 'undefined') return false;
   return /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || '');
+}
+
+/** Name der Tastenkürzel „Rückgängig“ in der aktiven Sprache: am Mac ⌘Z, sonst Strg+Z bzw. Ctrl+Z. Gleicher Wert an den Knöpfen, in Hilfe und Rundgang (Lücke 6). */
+export function kuerzelRueckgaengig(t: TFunktion): string {
+  return istMac() ? '⌘Z' : t('taste.rueckgaengig');
 }
 
 /** Ein Ziel, in dem man Text eingibt: dort gehören Entf und Rücktaste dem Feld (LB-32). */

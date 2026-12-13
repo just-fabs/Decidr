@@ -3,6 +3,7 @@ import { Undo2 } from 'lucide-react';
 import { useDecisionStore } from '@/store/useDecisionStore';
 import type { Meldung as MeldungDaten } from '@/types';
 import { fokussiere } from '@/utils/fokus';
+import { useT } from '@/i18n';
 
 /** LB-29: So lange steht die Meldung. */
 export const MELDUNG_MS = 8000;
@@ -10,7 +11,8 @@ export const MELDUNG_MS = 8000;
 /** LB-87: Frage bzw. Option im Baum, auf die der Fokus nach dem Schließen der Meldung geht. */
 function fokussiereZiel(ziel: MeldungDaten['ziel']) {
   if (!ziel) {
-    fokussiere(() => document.querySelector<HTMLElement>('header button[title="Neu"]'));
+    // SP-42: über die Kennung des Knopfes, nicht über seinen Namen (der ist je Sprache anders)
+    fokussiere(() => document.querySelector<HTMLElement>('header button[data-aktion="neu"]'));
     return;
   }
   const klasse = ziel.typ === 'frage' ? 'react-flow__node' : 'react-flow__edge';
@@ -29,6 +31,7 @@ export default function Meldung() {
 }
 
 function MeldungKarte({ meldung }: { meldung: MeldungDaten }) {
+  const t = useT();
   const rueckgaengig = useDecisionStore((s) => s.rueckgaengig);
   const schliesseMeldung = useDecisionStore((s) => s.schliesseMeldung);
   const knopf = useRef<HTMLButtonElement>(null);
@@ -61,7 +64,7 @@ function MeldungKarte({ meldung }: { meldung: MeldungDaten }) {
   return (
     <div
       role="group"
-      aria-label="Meldung"
+      aria-label={t('meldung.name')}
       onMouseEnter={() => setMaus(true)}
       onMouseLeave={() => setMaus(false)}
       onFocus={() => setFokus(true)}
@@ -82,7 +85,7 @@ function MeldungKarte({ meldung }: { meldung: MeldungDaten }) {
         shadow-2xl shadow-black/60
       "
     >
-      <p className="min-w-0 break-words text-sm text-aw-text">{meldung.text}</p>
+      <p className="min-w-0 break-words text-sm text-aw-text">{t(meldung.msg)}</p>
       <button
         ref={knopf}
         type="button"
@@ -93,7 +96,7 @@ function MeldungKarte({ meldung }: { meldung: MeldungDaten }) {
         "
       >
         <Undo2 className="h-4 w-4" aria-hidden="true" />
-        Rückgängig
+        {t('meldung.rueckgaengig')}
       </button>
     </div>
   );
@@ -101,14 +104,16 @@ function MeldungKarte({ meldung }: { meldung: MeldungDaten }) {
 
 /**
  * LB-86: dauerhaft vorhandener Bereich `role="status"`. Liest vor: den Text der Meldung beim Löschen und bei „Neu“,
- * nach Rückgängig „Rückgängig: {Schritt}“, nach Wiederholen „Wiederholen: {Schritt}“, „Option angelegt“.
+ * nach Rückgängig „Undo: {step}“ bzw. „Rückgängig: {Schritt}“, nach Wiederholen entsprechend, „Option added“, nach dem Sprachwechsel
+ * „Language: English“ (SP-37). Die Ansage ist ein Schlüssel mit Werten (SP-41) und steht in der aktiven Sprache.
  */
 export function Statusbereich() {
+  const t = useT();
   const ansage = useDecisionStore((s) => s.ansage);
   // Gleiche Texte hintereinander: ein angehängtes festes Leerzeichen lässt das Vorlese-Programm den Bereich neu lesen
   return (
     <div role="status" aria-live="polite" className="sr-only">
-      {ansage.text}
+      {ansage.msg ? t(ansage.msg) : ''}
       {ansage.nr % 2 === 1 ? '\u00A0' : ''}
     </div>
   );

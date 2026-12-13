@@ -1,4 +1,5 @@
 import type { DecisionEdge, DecisionNode } from '@/types';
+import type { Schluessel } from '@/i18n';
 
 /**
  * Verlauf für Rückgängig und Wiederholen (Spec „Leichter bauen“, Abschnitt E, LB-35 bis LB-42).
@@ -9,26 +10,29 @@ import type { DecisionEdge, DecisionNode } from '@/types';
 /** LB-37: Der Verlauf hält die letzten 50 Schritte; beim 51. fällt der älteste weg. */
 export const MAX_SCHRITTE = 50;
 
-/** LB-35: Namen der Schritte (Knopf-Titel und Ansage). */
+/** LB-35: Namen der Schritte (Knopf-Titel und Ansage). Ein Schritt merkt den Schlüssel, nicht den Satz (SP-41): Der Text entsteht erst bei der Darstellung. */
 export const SCHRITT = {
-  optionAngelegt: 'Option angelegt',
-  optionGeloescht: 'Option gelöscht',
-  frageGeloescht: 'Frage gelöscht',
-  titelGeaendert: 'Titel geändert',
-  frageGeaendert: 'Frage geändert',
-  bemerkungGeaendert: 'Bemerkung geändert',
-  nameGeaendert: 'Name geändert',
-  begruendungGeaendert: 'Begründung geändert',
-  argumentGeaendert: 'Argument geändert',
-  argumentAngelegt: 'Argument angelegt',
-  argumentEntfernt: 'Argument entfernt',
-  gewichtGeaendert: 'Gewicht geändert',
-  farbeGeaendert: 'Farbe geändert',
-  verschoben: 'Verschoben',
-  frageAngelegt: 'Frage angelegt',
-  dateiGeladen: 'Datei geladen',
-  neuBegonnen: 'Neu begonnen',
-} as const;
+  optionAngelegt: 'schritt.optionAngelegt',
+  optionGeloescht: 'schritt.optionGeloescht',
+  frageGeloescht: 'schritt.frageGeloescht',
+  titelGeaendert: 'schritt.titelGeaendert',
+  frageGeaendert: 'schritt.frageGeaendert',
+  bemerkungGeaendert: 'schritt.bemerkungGeaendert',
+  nameGeaendert: 'schritt.nameGeaendert',
+  begruendungGeaendert: 'schritt.begruendungGeaendert',
+  argumentGeaendert: 'schritt.argumentGeaendert',
+  argumentAngelegt: 'schritt.argumentAngelegt',
+  argumentEntfernt: 'schritt.argumentEntfernt',
+  gewichtGeaendert: 'schritt.gewichtGeaendert',
+  farbeGeaendert: 'schritt.farbeGeaendert',
+  verschoben: 'schritt.verschoben',
+  frageAngelegt: 'schritt.frageAngelegt',
+  dateiGeladen: 'schritt.dateiGeladen',
+  neuBegonnen: 'schritt.neuBegonnen',
+} as const satisfies Record<string, Schluessel>;
+
+/** Schlüssel eines Schrittnamens im Wörterbuch */
+export type SchrittName = (typeof SCHRITT)[keyof typeof SCHRITT];
 
 /** Was in der Datei steht (ohne Messwerte und Auswahl, L2). */
 export interface Schnappschuss {
@@ -38,7 +42,7 @@ export interface Schnappschuss {
 }
 
 export interface Schritt {
-  name: string;
+  name: SchrittName;
   davor: Schnappschuss;
   danach: Schnappschuss;
   /** Stand von `Verlauf.epoche`, als der Schritt entstand (siehe `neueAnsicht`) */
@@ -118,7 +122,7 @@ export function schliesse(verlauf: Verlauf): Verlauf {
 /** Ein Schritt mit einem Klick, einer Eingabe oder einem Befehl (LB-35). Ohne Änderung entsteht kein Schritt. */
 export function buche(
   verlauf: Verlauf,
-  name: string,
+  name: SchrittName,
   davor: Schnappschuss,
   danach: Schnappschuss,
   epoche: number = verlauf.epoche,
@@ -135,7 +139,7 @@ export function buche(
 
 /** Beschreibt einen Schritt: ohne `feld` ein einzelner Schritt, mit `feld` eine Eingabe in ein Textfeld (LB-35). */
 export interface Schrittart {
-  name: string;
+  name: SchrittName;
   /** Schlüssel des Textfeldes innerhalb seiner Frage oder Option */
   feld?: string;
 }
@@ -147,7 +151,7 @@ export interface Schrittart {
 export function bucheText(
   verlauf: Verlauf,
   schluessel: string,
-  name: string,
+  name: SchrittName,
   davor: Schnappschuss,
   danach: Schnappschuss,
   epoche: number = verlauf.epoche,
@@ -172,7 +176,7 @@ export interface Umkehr {
   /** der Stand, der jetzt gezeigt wird */
   stand: Schnappschuss;
   /** Name des zurückgenommenen bzw. wiederholten Schritts (für die Ansage, LB-86) */
-  name: string;
+  name: SchrittName;
   /** Der Schritt entstand in einer anderen Darstellung: der Baum muss neu angeordnet werden */
   neuAnordnen: boolean;
 }
