@@ -718,3 +718,78 @@ describe('SP-33: der Umschalter bleibt unter Rundgang und Hilfe bedienbar', () =
     expect(host.querySelector('header [inert]')).toBeNull();
   });
 });
+
+describe('R22-S1: Wechsel ohne Neuladen an gezeichnetem Baum und offener Auswertung (SP-13, SP-24)', () => {
+  const lese = (sel: string, attr: string) => host.querySelector(sel)?.getAttribute(attr) ?? null;
+  /** jsdom misst nichts: feste Maße und Anschlusspunkte, sonst zeichnet React Flow keine Wege (wie Baum.test.tsx) */
+  const messe = () =>
+    s().setNodes(
+      s().nodes.map(
+        (n) =>
+          ({
+            ...n,
+            width: 200,
+            height: 60,
+            measured: { width: 200, height: 60 },
+            handles: [
+              { id: null, type: 'source', position: 'right', x: 200, y: 30, width: 6, height: 6 },
+              { id: null, type: 'target', position: 'left', x: 0, y: 30, width: 6, height: 6 },
+            ],
+          }) as never,
+      ),
+    );
+  const steuerung = () =>
+    [...host.querySelectorAll('.react-flow__controls button')].map((b) => b.getAttribute('aria-label')).join('|');
+
+  it('Baum: Namen und Rollen der Fragen und Optionen sowie die Steuerung wechseln mit, in beide Richtungen', async () => {
+    const { wurzel, a } = baum();
+    s().updateEdge(a.edgeId, { pros: [{ id: 'p1', text: 'gut', weight: 3 }] });
+    messe();
+    ladeSprache();
+    zeige();
+    await warte();
+    const knoten = `.react-flow__node[data-id="${wurzel}"]`;
+    const kante = `.react-flow__edge[data-id="${a.edgeId}"]`;
+    expect(lese(knoten, 'aria-label')).toMatch(/^Question: Wo hosten\?, 2 options/);
+    expect(lese(kante, 'aria-label')).toMatch(/^Option: Tailnet, score /);
+    expect(steuerung()).toContain('Zoom in');
+
+    klick(knopfSprache());
+    await warte();
+    expect(lese(knoten, 'aria-label')).toMatch(/^Frage: Wo hosten\?, 2 Optionen/);
+    expect(lese(kante, 'aria-label')).toMatch(/^Option: Tailnet, Wertung /);
+    expect(steuerung()).toContain('Vergrößern');
+    expect(steuerung()).not.toContain('Zoom in');
+
+    klick(knopfSprache());
+    await warte();
+    expect(lese(knoten, 'aria-label')).toMatch(/^Question: /);
+    expect(lese(kante, 'aria-label')).toMatch(/^Option: Tailnet, score /);
+    expect(steuerung()).toContain('Zoom in');
+  });
+
+  it('offene Auswertung: Ergebnis-Satz und Namen wechseln mit, ohne dass sich der Baum ändert', async () => {
+    const { a, b } = baum();
+    s().updateEdge(a.edgeId, { pros: [{ id: 'p1', text: 'gut', weight: 3 }] });
+    s().updateEdge(b.edgeId, { pros: [{ id: 'p2', text: 'ok', weight: 1 }] });
+    ladeSprache();
+    zeige();
+    await warte();
+    klick(host.querySelector('header button[aria-controls="auswertung"]')!);
+    await warte();
+    const text = () => host.querySelector('#auswertung')!.textContent!;
+    expect(text()).toContain('Tailnet leads Netlify by ');
+    expect(text()).toContain('Results');
+
+    klick(knopfSprache());
+    await warte();
+    expect(text()).toContain('Tailnet liegt vorne, ');
+    expect(text()).toContain('vor Netlify.');
+    expect(text()).not.toContain('leads');
+    expect(text()).not.toContain('Results');
+
+    klick(knopfSprache());
+    await warte();
+    expect(text()).toContain('Tailnet leads Netlify by ');
+  });
+});

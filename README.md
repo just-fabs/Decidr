@@ -16,7 +16,7 @@ A visual tool for mapping out a decision as a tree of questions and options, wei
 - **Easy building**:
   - **"+ Add option"** (German: "+ Option hinzufügen") on a question adds an option and opens it for editing.
   - **"+ Follow-up question"** on an option (or in its panel) adds a follow-up question only when you want one.
-  - A question has a text and a note. A follow-up question can also take a colour (see "Colour for questions" below); the first question has no colour choice of its own.
+  - A question has a text and a note. A follow-up question can also take a color (see "Color for questions" below); the first question has no color choice of its own.
   - "Delete question" and "Delete option" in the side panel (or the Delete / Backspace key, when no text field has the focus) remove a question or option without asking. A message at the bottom says what was removed and offers "Undo". The first question cannot be deleted.
 
     <img src=".github/readme/undo.png" alt="Decidr after deleting the option &quot;Own server&quot;: a message at the bottom says so and offers &quot;Undo&quot;" width="720">
@@ -26,20 +26,20 @@ A visual tool for mapping out a decision as a tree of questions and options, wei
 
     <img src=".github/readme/tour.png" alt="Decidr on first start: the example tree &quot;Example: Summer vacation&quot; with the tour on step 2 of 10; the question is highlighted and a card explains it" width="720">
 
-    <img src=".github/readme/help.png" alt="The Help window over the tree, from the top: a short introduction, a button to start the tour, and the first sections (Question, Options, Arguments and weight)" width="720">
+    <img src=".github/readme/help.png" alt="The complete Help window over the tree: a short introduction, a button to start the tour, and all eleven sections from Question to Keyboard" width="720">
 
 - **Arguments and weights**: every option has "For" and "Against" arguments. Each argument has a weight, set with a three-way switch: **light / medium / strong** (stored as 1, 2, 3).
 - **Score per option**: sum of the weights for minus sum of the weights against, shown on the option in the tree (for example "+2").
 - **Results at a glance** ("Results"; German: "Auswertung"): pick a question and get a ranking of its options, a one-sentence result (who is ahead and by how many points, and whether it is close or clear), bars for the arguments for and against, and a mark on the leading option in the tree. An option counts once it has at least one argument. "Show in tree" jumps to the leading option in the tree.
 - **Three views** ("Compact / Normal / Detailed"; German: "Kurz / Normal / Alles"): from compact (questions and option names; a "?" next to a question or option opens its note or reasoning) through normal (adds notes and scores) to detailed (all arguments on the options).
-- **Colour for questions**: four colours (grey, light grey, green, yellow). A colour applies to the question and everything behind it. The first question has no colour choice of its own: it takes on the colour as soon as you colour another question.
+- **Color for questions**: four colors (gray, light gray, green, yellow). A color applies to the question and everything behind it. The first question has no color choice of its own: it takes on the color as soon as you color another question.
 - **Language**: English (default) and German. The "EN DE" switch in the header bar changes all texts of the interface at once, without reloading; the highlighted field is the active language. The choice is kept in the browser (local storage key `decidr_lang`), never in a saved file or the auto-save. What you write yourself (title, questions, options, arguments) is never translated. The example tree of the tour changes language only while the tour runs; after that it is your own content.
 - **First start**: an empty tree asks **"What are you deciding?"** (German: "Worum geht es?"). Your answer becomes the first question.
 - **On a phone** (below 768 px): the editor opens as a sheet from the bottom ("Done" closes it), and the tree and the results are two tabs ("Tree" / "Results").
 - **Save / Open**: "Save" and "Open" write and read `.decidr.json` files; the tree's title in the header bar becomes the file name.
 - **Auto-save**: the current tree is also kept in the browser's local storage and restored on the next visit.
 - **Zoom, pan, overview**: zoom buttons with "fit view", dragging to pan, and a minimap (on larger screens). Option labels in the tree can be dragged to a better spot.
-- **Keyboard**: questions, options and "+ Follow-up question" in the tree can be focused with Tab; Enter or Space opens them in the editor; Esc closes the panel or the evaluation; the weight switch and the phone tabs work with the arrow keys.
+- **Keyboard**: questions, options and "+ Follow-up question" in the tree can be focused with Tab; Enter or Space opens them in the editor; Esc closes the panel or the Results panel; the weight switch and the phone tabs work with the arrow keys.
 - **Single file, no network**: the whole app can be built into one HTML file (see below).
 
 ## Getting Started
@@ -68,7 +68,7 @@ npm run check:single  # checks that file (also runs in CI)
 1. Start with **"What are you deciding?"**: write down the question you want to decide.
 2. Click **"+ Add option"** on the question. Name the option and, if you like, say why ("Why this option?").
 3. Add arguments with **"+ Argument for"** and **"+ Argument against"**, and set each weight with **light / medium / strong**.
-4. Add a **"+ Follow-up question"** to an option if the choice leads to another question. Click a question to edit its text and note; a follow-up question can also take a colour.
+4. Add a **"+ Follow-up question"** to an option if the choice leads to another question. Click a question to edit its text and note; a follow-up question can also take a color.
 5. Open **"Results"** (on a phone: the tab "Results") to see the ranking and the result sentence for a question.
 6. Switch between **"Compact"**, **"Normal"** and **"Detailed"** to show more or less detail in the tree.
 7. Save the tree with **"Save"** as a `.decidr.json` file, open it later with **"Open"**, or start over with **"New"** (no question: a message at the bottom offers **"Undo"**).
@@ -81,7 +81,7 @@ npm run check:single  # checks that file (also runs in CI)
 npm run build:single
 ```
 
-This produces exactly one file: `dist-single/decidr.html` (about 0.5 MB). It contains the whole app and needs neither a network nor a server: pass the file on, and open it with a double click in the browser on the recipient's own computer. The normal build (`npm run build`, `dist/`) stays unchanged.
+This produces exactly one file: `dist-single/decidr.html` (about 0.6 MB). It contains the whole app and needs neither a network nor a server: pass the file on, and open it with a double click in the browser on the recipient's own computer. The normal build (`npm run build`, `dist/`) stays unchanged.
 
 - **Font:** Inter is used if it is installed on the computer, otherwise the system fallback font. A font is never loaded from the network.
 - **Where the tree is stored (important when passing the file on):** Auto-save lives in the browser's storage, not in the file. The file itself contains only the built-in example tree for the tour ("Example: Summer vacation" and its German version), none of the sender's trees. When `decidr.html` is opened locally (`file://`), in Chrome/Edge (Chromium, checked that way) all locally opened HTML files of the same browser share this storage. That means: every copy of `decidr.html`, even in another folder or under another name, shows the same single tree. Any other locally opened HTML file (for example an HTML attachment from an email) could read or overwrite the tree. Clearing the browser data also clears the tree. Firefox and Safari have not been checked. **Therefore save important trees with "Save" as a `.decidr.json` file**; with "Open" it can be opened again in any copy of Decidr.
@@ -116,7 +116,7 @@ Trees are saved as `.decidr.json` files:
 
 - `nodes` are the questions: `data.question`, `data.remark` and an optional `data.colorIndex` (0 to 3).
 - `edges` are the options: `source` is the question, `target` the follow-up question (an empty one if there is none yet), and `data` holds `label` (the option name), `reasoning` (why this option), and the argument lists `pros` and `cons`. Each argument is `{ id, text, weight }` with a weight of 1 (light), 2 (medium) or 3 (strong). `data` may also hold optional `labelOffsetX` and `labelOffsetY`: where the option label was dragged to.
-- Ratings, rankings and result sentences are calculated from the arguments and are not stored.
+- Scores, rankings and result sentences are calculated from the arguments and are not stored.
 
 ## Not yet
 
